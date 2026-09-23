@@ -109,3 +109,15 @@ export function buildManifest(
     entries,
   };
 }
+
+/** Write the manifest to the configured path inside the project root. */
+export function writeManifest(
+  projectRoot: string,
+  rules: CompiledContentRules,
+  manifest: ContentManifest,
+): string {
+  const outputPath = resolveWithinProject(projectRoot, rules.outputManifest);
+  mkdirSync(dirname(outputPath), { recursive: true });
+  writeFileSync(outputPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  return outputPath;
+}
