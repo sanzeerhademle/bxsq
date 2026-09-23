@@ -45,3 +45,25 @@ function parseArgs(argv: string[], defaultRoot: string): {
 
   return { projectRoot, configPath };
 }
+
+function main(): void {
+  try {
+    const defaultRoot = resolve(fileURLToPath(new URL("../..", import.meta.url)));
+    const options = parseArgs(process.argv.slice(2), defaultRoot);
+    const manifest = runInventory(options);
+    console.log(
+      `Inventory complete: ${manifest.total} entries -> ${options.configPath === DEFAULT_CONFIG_PATH ? "content-manifest.json" : "configured output"}`,
+    );
+  } catch (error) {
+    const message =
+      error instanceof ContentInventoryError
+        ? `[${error.code}] ${error.message}`
+        : error instanceof Error
+          ? error.message
+          : String(error);
+    console.error(`Inventory failed: ${message}`);
+    process.exitCode = 1;
+  }
+}
+
+main();
