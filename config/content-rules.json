@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "contentRoot": ".",
+  "outputManifest": "content-manifest.json",
+  "ignore": {
+    "rootOnly": true,
+    "directories": [
+      ".git",
+      "node_modules",
+      "config",
+      "scripts",
+      "src",
+      "test",
+      "tests",
+      "docs",
+      "dist",
+      "build",
+      "coverage"
+    ],
+    "files": [
+      "README.md",
+      "CHANGELOG.md",
+      "content-manifest.json",
+      "package.json",
+      "package-lock.json"
+    ],
+    "hiddenFiles": true
+  },
+  "filename": {
+    "extension": ".md",
+    "pattern": "^(?<year>\\d{4})?(?<column>[^：:]+?)[：:](?<topic>.+)-(?<source>[^-]+)\\.md$",
+    "requiredGroups": ["column", "topic", "source"],
+    "forbiddenInGroups": ["\\r", "\\n"],
+    "yearGroup": "year"
+  },
+  "content": {
+    "encoding": "utf8",
+    "datePattern": "更新时间：(?<date>\\d{4}-\\d{2}-\\d{2})(?:\\s+(?<time>\\d{2}:\\d{2}:\\d{2}))?",
+    "titleDelimiter": "✅",
+    "maxTitleLength": 200
+  },
+  "manifest": {
+    "sortBy": "file",
+    "includeSha256": true,
+    "schemaVersion": 1
+  }
+}
