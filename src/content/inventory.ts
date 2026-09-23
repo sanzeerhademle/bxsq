@@ -64,3 +64,48 @@ export function discoverContentFiles(
   walk(contentRoot);
   return found.sort(compareStrings);
 }
+
+/** Build a manifest for all content assets described by the rules. */
+export function buildManifest(
+  projectRoot: string,
+  rules: CompiledContentRules,
+  now: Date = new Date(),
+): ContentManifest {
+  const contentRoot = resolveContentRoot(projectRoot, rules);
+  let files: string[];
+  try {
+    files = discoverContentFiles(contentRoot, rules);
+  } catch (cause) {
+    throw new ContentInventoryError(
+      "CONTENT_SCAN_ERROR",
+      `Cannot scan content root "${contentRoot}"`,
+      { cause },
+    );
+  }
+
+  const entries = files.map((file) => parseContentFile(contentRoot, file, rules));
+  if (rules.manifest.sortBy === "file") {
+    entries.sort((a, b) => compareStrings(a.file, b.file));
+  }
+
+  return {
+    schemaVersion: rules.manifest.schemaVersion,
+    generatedAt: now.toISOString(),
+    rulesVersion: rules.version,
+    contentRoot: relative(projectRoot, contentRoot).replace(/\\/g, "/") || ".",
+    total: entries.length,
+    fields: [
+      "file",
+      "title",
+      "column",
+      "topic",
+      "source",
+      "date",
+      "time",
+      "year",
+      "bytes",
+      "sha256",
+    ],
+    entries,
+  };
+}
