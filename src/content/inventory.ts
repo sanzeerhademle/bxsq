@@ -121,3 +121,16 @@ export function writeManifest(
   writeFileSync(outputPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
   return outputPath;
 }
+
+/** End-to-end inventory run driven entirely by config/content-rules.json. */
+export function runInventory(options: InventoryOptions): ContentManifest {
+  const projectRoot = resolve(options.projectRoot);
+  const configPath = resolveWithinProject(
+    projectRoot,
+    options.configPath ?? DEFAULT_CONFIG_PATH,
+  );
+  const rules = loadRules(configPath);
+  const manifest = buildManifest(projectRoot, rules, options.now);
+  writeManifest(projectRoot, rules, manifest);
+  return manifest;
+}
