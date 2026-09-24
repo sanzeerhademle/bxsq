@@ -214,3 +214,61 @@ export function loadRules(configPath: string): CompiledContentRules {
 }
 
 /** Resolve the content root relative to the project root. */
+export function resolveContentRoot(
+  projectRoot: string,
+  rules: Pick<ContentRules, "contentRoot">,
+): string {
+  return isAbsolute(rules.contentRoot)
+    ? resolve(rules.contentRoot)
+    : resolve(projectRoot, rules.contentRoot);
+}
+
+/**
+ * Decide whether a candidate entry is part of the content asset set.
+ * `relativePath` is relative to the resolved content root.
+ */
+export function isIgnoredPath(
+  relativePath: string,
+  rules: Pick<ContentRules, "ignore" | "filename">,
+): boolean {
+  const normalized = relativePath.replace(/\\/g, "/").replace(/^\.\//, "");
+  if (!normalized || normalized === ".") {
+    return true;
+  }
+  if (normalized.startsWith("/") || /^[a-zA-Z]:/.test(normalized)) {
+    return true;
+  }
+
+  const segments = normalized.split("/");
+  if (rules.ignore.rootOnly && segments.length > 1) {
+    return true;
+  }
+  if (segments.some((segment) => rules.ignore.directories.includes(segment))) {
+    return true;
+  }
+  const baseName = segments[segments.length - 1];
+  if (rules.ignore.hiddenFiles && baseName.startsWith(".")) {
+    return true;
+  }
+  if (rules.ignore.files.includes(baseName)) {
+    return true;
+  }
+  if (!baseName.toLowerCase().endsWith(rules.filename.extension.toLowerCase())) {
+    return true;
+  }
+  return false;
+}
+
+/** Resolve a path relative to the project root and ensure it stays inside it. */
+export function resolveWithinProject(
+  projectRoot: string,
+  candidate: string,
+): string {
+  const root = resolve(projectRoot);
+  const target = isAbsolute(candidate) ? resolve(candidate) : resolve(root, candidate);
+  const rel = relative(root, target);
+  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+    throw new ContentRulesError(`Path "${candidate}" escapes project root`);
+  }
+  return target;
+}
