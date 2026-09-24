@@ -76,3 +76,29 @@ export function parseFileName(
     source: values.source,
   };
 }
+
+/** Extract the leading article title from the configured delimiter. */
+export function extractTitle(
+  text: string,
+  fileName: string,
+  rules: CompiledContentRules,
+): string {
+  const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
+  const delimiter = rules.content.titleDelimiter;
+  const title = (
+    delimiter && firstLine.includes(delimiter)
+      ? firstLine.slice(0, firstLine.indexOf(delimiter))
+      : firstLine
+  ).trim();
+
+  if (!title) {
+    throw new ContentParseError(fileName, "missing title on first line");
+  }
+  if (title.length > rules.content.maxTitleLength) {
+    throw new ContentParseError(
+      fileName,
+      `title exceeds maxTitleLength (${rules.content.maxTitleLength})`,
+    );
+  }
+  return title;
+}
