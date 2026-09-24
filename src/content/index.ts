@@ -6,3 +6,19 @@ export {
   runInventory,
   writeManifest,
 } from "./inventory.ts";
+export type { ContentManifest, InventoryOptions } from "./inventory.ts";
+export {
+  extractTitle,
+  extractUpdateDate,
+  isValidIsoDate,
+  parseContentFile,
+  parseFileName,
+} from "./parser.ts";
+export type { ContentEntry, ParsedFileName } from "./parser.ts";
+export {
+  isIgnoredPath,
+  loadRules,
+  resolveContentRoot,
+  resolveWithinProject,
+  validateRules,
+} from "./rules.ts";
