@@ -22,3 +22,11 @@ export {
   resolveWithinProject,
   validateRules,
 } from "./rules.ts";
+export type {
+  CompiledContentRules,
+  ContentExtractionRules,
+  ContentRules,
+  FilenameRules,
+  IgnoreRules,
+  ManifestRules,
+} from "./rules.ts";
