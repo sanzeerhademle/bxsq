@@ -42,3 +42,45 @@ function withTempProject(fn: (root: string) => void): void {
     rmSync(root, { recursive: true, force: true });
   }
 }
+
+function setupProject(root: string): void {
+  mkdirSync(join(root, "config"), { recursive: true });
+  writeFileSync(
+    join(root, "config", "content-rules.json"),
+    readFileSync(join(PROJECT_ROOT, "config", "content-rules.json"), "utf8"),
+    "utf8",
+  );
+}
+
+test("discoverContentFiles respects root-only boundary and ignore rules", () => {
+  withTempProject((root) => {
+    setupProject(root);
+    writeFileSync(join(root, "2026必看清单：welcome彩吧-京东畅游.md"), BODY_A);
+    writeFileSync(join(root, "README.md"), BODY_A);
+    writeFileSync(join(root, ".hidden.md"), BODY_A);
+    writeFileSync(join(root, "notes.txt"), BODY_A);
+    mkdirSync(join(root, "src"));
+    writeFileSync(join(root, "src", "2026必看清单：welcome彩吧-京东畅游.md"), BODY_A);
+
+    assert.deepEqual(discoverContentFiles(root, rules), [
+      "2026必看清单：welcome彩吧-京东畅游.md",
+    ]);
+  });
+});
+
+test("discoverContentFiles walks nested directories when rootOnly is false", () => {
+  const recursive = {
+    ...rules,
+    ignore: { ...rules.ignore, rootOnly: false },
+  };
+  withTempProject((root) => {
+    setupProject(root);
+    mkdirSync(join(root, "archive", "2026"), { recursive: true });
+    writeFileSync(join(root, "archive", "2026", "快速读懂：welcome-凤凰县域.md"), BODY_A);
+    writeFileSync(join(root, "README.md"), BODY_B);
+
+    assert.deepEqual(discoverContentFiles(root, recursive), [
+      "archive/2026/快速读懂：welcome-凤凰县域.md",
+    ]);
+  });
+});
