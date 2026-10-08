@@ -84,3 +84,53 @@ test("discoverContentFiles walks nested directories when rootOnly is false", () 
     ]);
   });
 });
+
+test("buildManifest sorts deterministically and populates metadata", () => {
+  const now = new Date("2026-10-16T00:00:00.000Z");
+  withTempProject((root) => {
+    setupProject(root);
+    writeFileSync(join(root, "2026必看清单：welcome彩吧-京东畅游.md"), BODY_A);
+    writeFileSync(join(root, "快速读懂：u28-凤凰县域.md"), BODY_B);
+
+    const manifest = buildManifest(root, rules, now);
+    assert.equal(manifest.generatedAt, "2026-10-16T00:00:00.000Z");
+    assert.equal(manifest.schemaVersion, 1);
+    assert.equal(manifest.rulesVersion, 1);
+    assert.equal(manifest.contentRoot, ".");
+    assert.equal(manifest.total, 2);
+    assert.deepEqual(
+      manifest.entries.map((entry) => entry.file),
+      ["2026必看清单：welcome彩吧-京东畅游.md", "快速读懂：u28-凤凰县域.md"],
+    );
+    assert.equal(manifest.entries[0].title, "welcome彩票中心");
+    assert.equal(manifest.entries[1].column, "快速读懂");
+    assert.equal(manifest.entries[1].year, null);
+    assert.equal(manifest.entries[1].time, "13:00:00");
+  });
+});
+
+test("buildManifest fails with CONTENT_SCAN_ERROR for missing root", () => {
+  const missingRules = {
+    ...rules,
+    contentRoot: "does-not-exist",
+  };
+  assert.throws(
+    () => buildManifest(PROJECT_ROOT, missingRules),
+    (error: unknown) =>
+      error instanceof ContentInventoryError &&
+      error.code === "CONTENT_SCAN_ERROR",
+  );
+});
+
+test("buildManifest propagates parse errors for malformed content", () => {
+  withTempProject((root) => {
+    setupProject(root);
+    writeFileSync(join(root, "2026必看清单：welcome彩吧-京东畅游.md"), "缺少日期和标题");
+    assert.throws(
+      () => buildManifest(root, rules),
+      (error: unknown) =>
+        error instanceof ContentInventoryError &&
+        error.code === "CONTENT_PARSE_ERROR",
+    );
+  });
+});
