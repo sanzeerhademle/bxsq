@@ -134,3 +134,42 @@ test("buildManifest propagates parse errors for malformed content", () => {
     );
   });
 });
+
+test("writeManifest writes UTF-8 JSON and rejects paths outside project", () => {
+  withTempProject((root) => {
+    setupProject(root);
+    writeFileSync(join(root, "快速读懂：u28-凤凰县域.md"), BODY_B);
+    const manifest = buildManifest(root, rules);
+    const output = writeManifest(root, rules, manifest);
+    assert.equal(output, join(root, "content-manifest.json"));
+    const parsed = JSON.parse(readFileSync(output, "utf8"));
+    assert.equal(parsed.total, 1);
+
+    const escaped = {
+      ...rules,
+      outputManifest: "../outside.json",
+    };
+    assert.throws(
+      () => writeManifest(root, escaped, manifest),
+      ContentInventoryError,
+    );
+    assert.equal(existsSync(join(root, "..", "outside.json")), false);
+  });
+});
+
+test("runInventory reads config and writes the manifest end-to-end", () => {
+  withTempProject((root) => {
+    setupProject(root);
+    writeFileSync(join(root, "快速读懂：u28-凤凰县域.md"), BODY_B);
+    const manifest = runInventory({
+      projectRoot: root,
+      now: new Date("2026-10-16T00:00:00.000Z"),
+    });
+    assert.equal(manifest.total, 1);
+    assert.equal(manifest.entries[0].source, "凤凰县域");
+    const written = JSON.parse(
+      readFileSync(join(root, "content-manifest.json"), "utf8"),
+    );
+    assert.deepEqual(written, manifest);
+  });
+});
