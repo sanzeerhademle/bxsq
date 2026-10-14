@@ -95,3 +95,51 @@ test("extractTitle strips delimiter suffix and enforces bounds", () => {
       error.message.includes("maxTitleLength"),
   );
 });
+
+test("extractUpdateDate validates date and time formats", () => {
+  assert.deepEqual(extractUpdateDate(SAMPLE_BODY, "a.md", rules), {
+    date: "2026-09-24",
+    time: "12:12:51",
+  });
+  assert.deepEqual(
+    extractUpdateDate("更新时间：2026-09-24", "a.md", rules),
+    { date: "2026-09-24", time: null },
+  );
+  assert.throws(
+    () => extractUpdateDate("没有日期", "a.md", rules),
+    (error: unknown) =>
+      error instanceof ContentParseError &&
+      error.message.includes("missing configured update date"),
+  );
+  assert.throws(
+    () => extractUpdateDate("更新时间：2026-02-30 12:00:00", "a.md", rules),
+    (error: unknown) =>
+      error instanceof ContentParseError && error.message.includes("invalid calendar date"),
+  );
+  assert.throws(
+    () => extractUpdateDate("更新时间：2026-09-24 99:99:99", "a.md", rules),
+    (error: unknown) =>
+      error instanceof ContentParseError && error.message.includes("invalid update time"),
+  );
+});
+
+test("parseContentFile builds full entry with deterministic sha256", () => {
+  const fileName = "2026必看清单：welcome彩吧-京东畅游.md";
+  withFixture(fileName, SAMPLE_BODY, (root) => {
+    const entry = parseContentFile(root, fileName, rules);
+    assert.equal(entry.file, fileName);
+    assert.equal(entry.title, "welcome彩票中心");
+    assert.equal(entry.column, "必看清单");
+    assert.equal(entry.topic, "welcome彩吧");
+    assert.equal(entry.source, "京东畅游");
+    assert.equal(entry.date, "2026-09-24");
+    assert.equal(entry.time, "12:12:51");
+    assert.equal(entry.year, "2026");
+    assert.equal(entry.bytes, Buffer.byteLength(SAMPLE_BODY, "utf8"));
+    assert.match(entry.sha256 ?? "", /^[0-9a-f]{64}$/);
+    assert.equal(
+      entry.sha256,
+      parseContentFile(root, fileName, rules).sha256,
+    );
+  });
+});
