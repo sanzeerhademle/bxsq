@@ -36,3 +36,34 @@ function withFixture(
     rmSync(root, { recursive: true, force: true });
   }
 }
+
+test("isValidIsoDate checks calendar validity including leap years", () => {
+  assert.equal(isValidIsoDate("2026-09-24"), true);
+  assert.equal(isValidIsoDate("2024-02-29"), true);
+  assert.equal(isValidIsoDate("2026-02-29"), false);
+  assert.equal(isValidIsoDate("2026-13-01"), false);
+  assert.equal(isValidIsoDate("2026-04-31"), false);
+  assert.equal(isValidIsoDate("2026-9-24"), false);
+  assert.equal(isValidIsoDate("not-a-date"), false);
+});
+
+test("parseFileName extracts column, topic, source, and optional year", () => {
+  assert.deepEqual(
+    parseFileName("2026必看清单：welcome彩吧-京东畅游.md", rules),
+    {
+      year: "2026",
+      column: "必看清单",
+      topic: "welcome彩吧",
+      source: "京东畅游",
+    },
+  );
+  assert.deepEqual(
+    parseFileName("快速读懂：welcome彩票中心官网登录入口-凤凰县域.md", rules),
+    {
+      year: null,
+      column: "快速读懂",
+      topic: "welcome彩票中心官网登录入口",
+      source: "凤凰县域",
+    },
+  );
+});
