@@ -143,3 +143,40 @@ test("parseContentFile builds full entry with deterministic sha256", () => {
     );
   });
 });
+
+test("parseContentFile omits sha256 when disabled in config", () => {
+  const noHash = {
+    ...rules,
+    manifest: { ...rules.manifest, includeSha256: false },
+  };
+  const fileName = "2026必看清单：welcome彩吧-京东畅游.md";
+  withFixture(fileName, SAMPLE_BODY, (root) => {
+    assert.equal(parseContentFile(root, fileName, noHash).sha256, null);
+  });
+});
+
+test("parseContentFile surfaces missing files as ContentParseError", () => {
+  const root = mkdtempSync(join(tmpdir(), "bxsq-missing-"));
+  try {
+    assert.throws(
+      () =>
+        parseContentFile(
+          root,
+          "2026必看清单：welcome彩吧-京东畅游.md",
+          rules,
+        ),
+      (error: unknown) =>
+        error instanceof ContentParseError &&
+        error.message.includes("cannot read content file"),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("parseContentFile handles CRLF line endings", () => {
+  const fileName = "2026必看清单：welcome彩吧-京东畅游.md";
+  withFixture(fileName, SAMPLE_BODY.replace(/\n/g, "\r\n"), (root) => {
+    assert.equal(parseContentFile(root, fileName, rules).title, "welcome彩票中心");
+  });
+});
