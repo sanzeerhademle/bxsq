@@ -26,3 +26,22 @@ function cloneRules(): Record<string, unknown> {
   >;
 }
 
+function withTempDir(fn: (dir: string) => void): void {
+  const dir = mkdtempSync(join(tmpdir(), "bxsq-rules-"));
+  try {
+    fn(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("config/content-rules.json validates and compiles required patterns", () => {
+  const rules = loadProjectRules();
+  assert.equal(rules.version, 1);
+  assert.equal(rules.contentRoot, ".");
+  assert.equal(rules.outputManifest, "content-manifest.json");
+  assert.equal(rules.ignore.rootOnly, true);
+  assert.match(rules.filenameRegex.source, /\(\?<column>/);
+  assert.match(rules.dateRegex.source, /\(\?<date>/);
+  assert.equal(rules.content.encoding, "utf8");
+});
