@@ -67,3 +67,31 @@ test("parseFileName extracts column, topic, source, and optional year", () => {
     },
   );
 });
+
+test("parseFileName reports unmatched and empty segments", () => {
+  assert.throws(
+    () => parseFileName("random-file.md", rules),
+    (error: unknown) =>
+      error instanceof ContentParseError && error.fileName === "random-file.md",
+  );
+  assert.throws(
+    () => parseFileName("2026：welcome彩吧-京东畅游.md", rules),
+    (error: unknown) =>
+      error instanceof ContentParseError && error.message.includes("column"),
+  );
+});
+
+test("extractTitle strips delimiter suffix and enforces bounds", () => {
+  assert.equal(extractTitle(SAMPLE_BODY, "a.md", rules), "welcome彩票中心");
+  assert.equal(extractTitle("纯标题\n正文", "a.md", rules), "纯标题");
+  assert.throws(
+    () => extractTitle("✅ 信誉平台", "a.md", rules),
+    ContentParseError,
+  );
+  assert.throws(
+    () => extractTitle(`${"长".repeat(201)}✅ 平台`, "a.md", rules),
+    (error: unknown) =>
+      error instanceof ContentParseError &&
+      error.message.includes("maxTitleLength"),
+  );
+});
