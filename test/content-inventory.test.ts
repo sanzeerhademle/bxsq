@@ -173,3 +173,47 @@ test("runInventory reads config and writes the manifest end-to-end", () => {
     assert.deepEqual(written, manifest);
   });
 });
+
+test("runInventory reports config errors with typed error codes", () => {
+  withTempProject((root) => {
+    assert.throws(
+      () => runInventory({ projectRoot: root }),
+      (error: unknown) =>
+        error instanceof ContentInventoryError &&
+        error.code === "CONTENT_RULES_ERROR",
+    );
+  });
+});
+
+test("inventory CLI generates manifest and fails gracefully on bad arguments", () => {
+  const cli = join(PROJECT_ROOT, "scripts", "inventory-content", "inventory.ts");
+  const output = execFileSync(process.execPath, [cli, "--help"], {
+    encoding: "utf8",
+  });
+  assert.match(output, /Usage: node scripts\/inventory-content\/inventory\.ts/);
+
+  withTempProject((root) => {
+    setupProject(root);
+    writeFileSync(join(root, "快速读懂：u28-凤凰县域.md"), BODY_B);
+    const stdout = execFileSync(process.execPath, [cli, "--root", root], {
+      encoding: "utf8",
+    });
+    assert.match(stdout, /Inventory complete: 1 entries/);
+    assert.equal(
+      JSON.parse(readFileSync(join(root, "content-manifest.json"), "utf8")).total,
+      1,
+    );
+  });
+
+  assert.throws(
+    () =>
+      execFileSync(process.execPath, [cli, "--unknown-flag"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      }),
+    (error: unknown) =>
+      error instanceof Error &&
+      (error as { status?: number }).status === 1 &&
+      String((error as { stderr?: string }).stderr).includes("Unknown argument"),
+  );
+});
