@@ -82,3 +82,72 @@ test("validateRules rejects malformed documents with descriptive errors", () => 
     );
   }
 });
+
+test("loadRules reports missing and invalid JSON files", () => {
+  withTempDir((dir) => {
+    assert.throws(
+      () => loadRules(join(dir, "missing.json")),
+      (error: unknown) =>
+        error instanceof ContentRulesError &&
+        error.message.includes("Cannot read rules file"),
+    );
+    const broken = join(dir, "broken.json");
+    writeFileSync(broken, "{ bad json", "utf8");
+    assert.throws(
+      () => loadRules(broken),
+      (error: unknown) =>
+        error instanceof ContentRulesError &&
+        error.message.includes("Invalid JSON"),
+    );
+  });
+});
+
+test("isIgnoredPath enforces root-only, ignore lists, hidden files, and extension", () => {
+  const rules = loadProjectRules();
+  assert.equal(isIgnoredPath("2026必看清单：welcome彩吧-京东畅游.md", rules), false);
+  assert.equal(isIgnoredPath("src/content/2026必看清单：welcome彩吧-京东畅游.md", rules), true);
+  assert.equal(isIgnoredPath(".hidden.md", rules), true);
+  assert.equal(isIgnoredPath("README.md", rules), true);
+  assert.equal(isIgnoredPath("CHANGELOG.md", rules), true);
+  assert.equal(isIgnoredPath("content-manifest.json", rules), true);
+  assert.equal(isIgnoredPath("notes.txt", rules), true);
+  assert.equal(isIgnoredPath("../escape.md", rules), true);
+  assert.equal(isIgnoredPath("/absolute.md", rules), true);
+  assert.equal(isIgnoredPath("config/a.md", rules), true);
+});
+
+test("isIgnoredPath supports recursive mode and custom ignore lists", () => {
+  const rules = loadProjectRules();
+  const recursive = {
+    ...rules,
+    ignore: { ...rules.ignore, rootOnly: false, directories: ["src"] },
+  };
+  assert.equal(isIgnoredPath("archive/2026必看清单：welcome彩吧-京东畅游.md", recursive), false);
+  assert.equal(isIgnoredPath("src/content/a.md", recursive), true);
+});
+
+test("resolveContentRoot and resolveWithinProject guard path escapes", () => {
+  const rules = loadProjectRules();
+  assert.equal(resolveContentRoot("C:/project", rules), "C:/project");
+  assert.equal(resolveWithinProject("C:/project", "content-manifest.json"), "C:/project/content-manifest.json");
+  assert.equal(resolveWithinProject("C:/project", "C:/project/config/a.json"), "C:/project/config/a.json");
+  assert.throws(
+    () => resolveWithinProject("C:/project", "../outside.json"),
+    ContentRulesError,
+  );
+  assert.throws(
+    () => resolveWithinProject("C:/project", "C:/elsewhere/out.json"),
+    ContentRulesError,
+  );
+});
+
+test("resolveWithinProject rejects sibling-prefix paths", () => {
+  withTempDir((dir) => {
+    const project = join(dir, "project");
+    mkdirSync(project);
+    assert.throws(
+      () => resolveWithinProject(project, join(dir, "project-evil", "out.json")),
+      ContentRulesError,
+    );
+  });
+});
