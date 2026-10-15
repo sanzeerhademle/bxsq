@@ -45,3 +45,40 @@ test("config/content-rules.json validates and compiles required patterns", () =>
   assert.match(rules.dateRegex.source, /\(\?<date>/);
   assert.equal(rules.content.encoding, "utf8");
 });
+
+test("validateRules rejects malformed documents with descriptive errors", () => {
+  assert.throws(() => validateRules(null), ContentRulesError);
+  assert.throws(() => validateRules([]), ContentRulesError);
+
+  const cases: Array<{ path: string; mutate: (r: Record<string, any>) => void }> = [
+    { path: "version", mutate: (r) => { r.version = 0; } },
+    { path: "contentRoot", mutate: (r) => { r.contentRoot = ""; } },
+    { path: "ignore.directories", mutate: (r) => { r.ignore.directories = "src"; } },
+    { path: "ignore.rootOnly", mutate: (r) => { r.ignore.rootOnly = "yes"; } },
+    { path: "filename.extension", mutate: (r) => { r.filename.extension = "md"; } },
+    { path: "filename.pattern", mutate: (r) => { r.filename.pattern = "("; } },
+    {
+      path: "filename.pattern",
+      mutate: (r) => {
+        r.filename.pattern = "^(?<file>.+)\\.md$";
+      },
+    },
+    { path: "content.encoding", mutate: (r) => { r.content.encoding = "bogus"; } },
+    { path: "content.datePattern", mutate: (r) => { r.content.datePattern = "没有分组"; } },
+    { path: "content.maxTitleLength", mutate: (r) => { r.content.maxTitleLength = -1; } },
+    { path: "manifest.sortBy", mutate: (r) => { r.manifest.sortBy = "title"; } },
+    { path: "manifest.includeSha256", mutate: (r) => { r.manifest.includeSha256 = "true"; } },
+  ];
+
+  for (const { path, mutate } of cases) {
+    const raw = cloneRules();
+    mutate(raw);
+    assert.throws(
+      () => validateRules(raw),
+      (error: unknown) =>
+        error instanceof ContentRulesError &&
+        error.message.includes(path),
+      `expected validation error mentioning "${path}"`,
+    );
+  }
+});
