@@ -9,3 +9,15 @@
 export function toPosixPath(value: string): string {
   return value.replace(/\\/g, "/");
 }
+
+/** Collapse a POSIX path by removing "./" prefixes and trailing slashes. */
+export function normalizeRelativePath(value: string): string {
+  const normalized = toPosixPath(value).replace(/^\.\//, "").replace(/\/+$/, "");
+  return normalized;
+}
+
+/** Trim a value and return null when it is empty or undefined. */
+export function trimOrNull(value: string | undefined | null): string | null {
+  const trimmed = (value ?? "").trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
