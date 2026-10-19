@@ -21,3 +21,15 @@ export function trimOrNull(value: string | undefined | null): string | null {
   const trimmed = (value ?? "").trim();
   return trimmed.length > 0 ? trimmed : null;
 }
+
+/** Trim a value and throw a caller-supplied message when it is missing. */
+export function requireTrimmed(
+  value: string | undefined | null,
+  message: string,
+): string {
+  const trimmed = trimOrNull(value);
+  if (trimmed === null) {
+    throw new Error(message);
+  }
+  return trimmed;
+}
