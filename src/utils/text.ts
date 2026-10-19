@@ -33,3 +33,10 @@ export function requireTrimmed(
   }
   return trimmed;
 }
+
+/** Deterministic, locale-independent string comparison. */
+export function compareStrings(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+/** Extract the first line of a text block, independent of CRLF/LF endings. */
