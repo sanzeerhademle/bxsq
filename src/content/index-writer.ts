@@ -39,3 +39,11 @@ export function buildManifest(
     entries,
   };
 }
+
+export interface ManifestBuilderDependencies {
+  parse: (
+    contentRoot: string,
+    relativeFileName: string,
+    rules: CompiledContentRules,
+  ) => ContentEntry;
+}
