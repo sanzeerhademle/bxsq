@@ -14,3 +14,35 @@ import {
 } from "../core/rules.ts";
 import { splitFileName } from "../core/file-names.ts";
 import { compareStrings, toPosixPath } from "../utils/text.ts";
+
+/** Walk a single content root and return POSIX-style relative file paths. */
+export function discoverContentFiles(
+  contentRoot: string,
+  rules: CompiledContentRules,
+): string[] {
+  if (rules.ignore.rootOnly) {
+    const names = readdirSync(contentRoot);
+    return names
+      .filter((name) => !isIgnoredPath(name, rules))
+      .sort(compareStrings);
+  }
+
+  const found: string[] = [];
+  const walk = (directory: string): void => {
+    const names = readdirSync(directory).sort(compareStrings);
+    for (const name of names) {
+      const absolute = join(directory, name);
+      const rel = toPosixPath(relative(contentRoot, absolute));
+      const split = splitFileName(rel, rules.filename.extension);
+      if (statSync(absolute).isDirectory()) {
+        if (!isIgnoredPath(split.relativePath, rules)) {
+          walk(absolute);
+        }
+      } else if (!isIgnoredPath(split.relativePath, rules)) {
+        found.push(split.relativePath);
+      }
+    }
+  };
+  walk(contentRoot);
+  return found.sort(compareStrings);
+}
