@@ -47,3 +47,15 @@ export interface ManifestBuilderDependencies {
     rules: CompiledContentRules,
   ) => ContentEntry;
 }
+
+/** Create a manifest builder with injectable parsing. */
+export function createManifestBuilder(
+  parser: ManifestBuilderDependencies,
+): ManifestBuilder {
+  return {
+    build: (projectRoot, discovery, rules, now) =>
+      buildManifest(projectRoot, discovery, rules, parser, now),
+  };
+}
+
+/** Write the manifest to the configured path inside the project root. */
