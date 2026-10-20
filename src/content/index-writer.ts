@@ -15,3 +15,27 @@ import { resolveWithinProject } from "../core/rules.ts";
 import { compareStrings, toPosixPath } from "../utils/text.ts";
 
 /** Parse every discovered file into a deterministic manifest. */
+export function buildManifest(
+  projectRoot: string,
+  discovery: DiscoveryResult,
+  rules: CompiledContentRules,
+  parser: Pick<ManifestBuilderDependencies, "parse">,
+  now: Date = new Date(),
+): ContentManifest {
+  const entries: ContentEntry[] = discovery.files.map((file) =>
+    parser.parse(discovery.contentRoot, file, rules),
+  );
+  if (rules.manifest.sortBy === "file") {
+    entries.sort((a, b) => compareStrings(a.file, b.file));
+  }
+
+  return {
+    schemaVersion: rules.manifest.schemaVersion,
+    generatedAt: now.toISOString(),
+    rulesVersion: rules.version,
+    contentRoot: toPosixPath(relative(projectRoot, discovery.contentRoot)) || ".",
+    total: entries.length,
+    fields: [...MANIFEST_FIELDS],
+    entries,
+  };
+}
