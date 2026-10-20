@@ -46,3 +46,19 @@ export function discoverContentFiles(
   walk(contentRoot);
   return found.sort(compareStrings);
 }
+
+/** Discoverer implementation backed by the local filesystem. */
+export const fsFileDiscoverer: FileDiscoverer = {
+  discover(contentRoot: string, rules: CompiledContentRules): DiscoveryResult {
+    const root = resolveContentRoot(contentRoot, rules);
+    try {
+      return { contentRoot: root, files: discoverContentFiles(root, rules) };
+    } catch (cause) {
+      throw toInventoryError(
+        cause,
+        (message, options) => new ContentScanError(message, options),
+        `Cannot scan content root "${root}"`,
+      );
+    }
+  },
+};
