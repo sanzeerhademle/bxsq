@@ -19,3 +19,15 @@ export function isValidIsoDate(value: string): boolean {
     date.getUTCDate() === day
   );
 }
+
+/** Validate that a string is a 24-hour HH:MM:SS clock time. */
+export function isValidIsoTime(value: string): boolean {
+  const match = /^(\d{2}):(\d{2}):(\d{2})$/.exec(value);
+  if (!match) {
+    return false;
+  }
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  const second = Number(match[3]);
+  return hour < 24 && minute < 60 && second < 60;
+}
