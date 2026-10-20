@@ -40,3 +40,15 @@ export function compareStrings(left: string, right: string): number {
 }
 
 /** Extract the first line of a text block, independent of CRLF/LF endings. */
+export function firstLine(text: string): string {
+  return text.split(/\r?\n/, 1)[0] ?? "";
+}
+
+/** Split a string at the first occurrence of a delimiter and return the left side. */
+export function beforeDelimiter(text: string, delimiter: string): string {
+  if (!delimiter) {
+    return text;
+  }
+  const index = text.indexOf(delimiter);
+  return index === -1 ? text : text.slice(0, index);
+}
