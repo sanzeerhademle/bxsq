@@ -31,3 +31,14 @@ export function isValidIsoTime(value: string): boolean {
   const second = Number(match[3]);
   return hour < 24 && minute < 60 && second < 60;
 }
+
+/** Check whether a POSIX relative path stays inside its root. */
+export function isRelativePathSafe(relativePath: string): boolean {
+  return (
+    relativePath.length > 0 &&
+    relativePath !== "." &&
+    !relativePath.startsWith("/") &&
+    !/^[a-zA-Z]:/.test(relativePath) &&
+    relativePath.split("/").every((segment) => segment !== "..")
+  );
+}
