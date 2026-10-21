@@ -25,3 +25,38 @@ export interface DocumentMetadata {
 }
 
 /** A single row of the generated content index. */
+export interface ContentEntry extends FileNameMetadata, DocumentMetadata {
+  /** POSIX-style path relative to the resolved content root. */
+  file: string;
+  /** Raw byte length of the source file. */
+  bytes: number;
+  /** SHA-256 hex digest, or null when disabled in the rules. */
+  sha256: string | null;
+}
+
+/** Plain-data representation of the rules document. */
+export interface ContentRules {
+  version: number;
+  contentRoot: string;
+  outputManifest: string;
+  ignore: IgnoreRules;
+  filename: FilenameRules;
+  content: ContentExtractionRules;
+  manifest: ManifestRules;
+}
+
+export interface IgnoreRules {
+  rootOnly: boolean;
+  directories: string[];
+  files: string[];
+  hiddenFiles: boolean;
+}
+
+export interface FilenameRules {
+  extension: string;
+  pattern: string;
+  requiredGroups: string[];
+  forbiddenInGroups: string[];
+  yearGroup: string;
+}
+
