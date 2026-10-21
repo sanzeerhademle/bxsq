@@ -43,3 +43,8 @@ export function parseContentFile(
       : null,
   };
 }
+
+/** Parser implementation backed by the local filesystem. */
+export const fsEntryParser: EntryParser = {
+  parse: parseContentFile,
+};
