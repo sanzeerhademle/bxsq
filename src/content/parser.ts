@@ -35,13 +35,8 @@ export function parseContentFile(
 
   return {
     file: relativeFileName,
-    title,
-    column: nameMeta.column,
-    topic: nameMeta.topic,
-    source: nameMeta.source,
-    date,
-    time,
-    year: nameMeta.year,
+    ...docMeta,
+    ...nameMeta,
     bytes: raw.byteLength,
     sha256: rules.manifest.includeSha256
       ? createHash("sha256").update(raw).digest("hex")
