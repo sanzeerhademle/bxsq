@@ -31,8 +31,7 @@ export function parseContentFile(
 
   const text = raw.toString(rules.content.encoding);
   const nameMeta = parseFileName(relativeFileName, rules);
-  const title = extractTitle(text, relativeFileName, rules);
-  const { date, time } = extractUpdateDate(text, relativeFileName, rules);
+  const docMeta = extractDocumentMetadata(text, relativeFileName, rules);
 
   return {
     file: relativeFileName,
