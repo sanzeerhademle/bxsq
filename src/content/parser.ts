@@ -1,3 +1,4 @@
+/** Stage 2: read a single content file and extract its index entry. */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
