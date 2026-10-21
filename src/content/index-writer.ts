@@ -59,3 +59,26 @@ export function createManifestBuilder(
 }
 
 /** Write the manifest to the configured path inside the project root. */
+export function writeManifest(
+  projectRoot: string,
+  rules: CompiledContentRules,
+  manifest: ContentManifest,
+): string {
+  const outputPath = resolveWithinProject(projectRoot, rules.outputManifest);
+  try {
+    mkdirSync(dirname(outputPath), { recursive: true });
+    writeFileSync(outputPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  } catch (cause) {
+    throw toInventoryError(
+      cause,
+      (message, options) => new ContentWriteError(message, options),
+      `Cannot write manifest "${outputPath}"`,
+    );
+  }
+  return outputPath;
+}
+
+/** Writer implementation backed by the local filesystem. */
+export const fsManifestWriter: ManifestWriter = {
+  write: writeManifest,
+};
