@@ -123,3 +123,34 @@ export interface EntryParser {
 }
 
 /** Contract for assembling entries into a manifest. */
+export interface ManifestBuilder {
+  build(
+    projectRoot: string,
+    discovery: DiscoveryResult,
+    rules: CompiledContentRules,
+    now: Date,
+  ): ContentManifest;
+}
+
+/** Contract for persisting a manifest. */
+export interface ManifestWriter {
+  write(
+    projectRoot: string,
+    rules: CompiledContentRules,
+    manifest: ContentManifest,
+  ): string;
+}
+
+/** Field order used by every generated manifest. */
+export const MANIFEST_FIELDS: readonly string[] = [
+  "file",
+  "title",
+  "column",
+  "topic",
+  "source",
+  "date",
+  "time",
+  "year",
+  "bytes",
+  "sha256",
+];
