@@ -60,3 +60,38 @@ export interface FilenameRules {
   yearGroup: string;
 }
 
+export interface ContentExtractionRules {
+  encoding: BufferEncoding;
+  datePattern: string;
+  titleDelimiter: string;
+  maxTitleLength: number;
+}
+
+export interface ManifestRules {
+  sortBy: string;
+  includeSha256: boolean;
+  schemaVersion: number;
+}
+
+/** Rules with compiled regular expressions ready for runtime use. */
+export interface CompiledContentRules extends ContentRules {
+  filenameRegex: RegExp;
+  dateRegex: RegExp;
+}
+
+/** Output of the file discovery stage. */
+export interface DiscoveryResult {
+  contentRoot: string;
+  files: string[];
+}
+
+/** Complete generated index document. */
+export interface ContentManifest {
+  schemaVersion: number;
+  generatedAt: string;
+  rulesVersion: number;
+  contentRoot: string;
+  total: number;
+  fields: readonly string[];
+  entries: ContentEntry[];
+}
