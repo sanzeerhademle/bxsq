@@ -95,3 +95,31 @@ export interface ContentManifest {
   fields: readonly string[];
   entries: ContentEntry[];
 }
+
+/** Input contract for the end-to-end inventory runner. */
+export interface InventoryOptions {
+  projectRoot: string;
+  configPath?: string;
+  now?: Date;
+}
+
+/** Contract for reading a rules document (injectable for tests). */
+export interface RulesReader {
+  load(configPath: string): CompiledContentRules;
+}
+
+/** Contract for walking the content root (injectable for tests). */
+export interface FileDiscoverer {
+  discover(contentRoot: string, rules: CompiledContentRules): DiscoveryResult;
+}
+
+/** Contract for turning one relative file path into an index entry. */
+export interface EntryParser {
+  parse(
+    contentRoot: string,
+    relativeFileName: string,
+    rules: CompiledContentRules,
+  ): ContentEntry;
+}
+
+/** Contract for assembling entries into a manifest. */
