@@ -21,3 +21,27 @@ export interface SplitFileName {
   /** Lowercased extension including the leading dot. */
   extension: string;
 }
+
+/** Split a relative content path into directory, base name, stem, and extension. */
+export function splitFileName(
+  relativePath: string,
+  requiredExtension: string,
+): SplitFileName {
+  const normalized = normalizeRelativePath(relativePath);
+  const segments = normalized.split("/");
+  const baseName = segments[segments.length - 1] ?? "";
+  const directory = segments.slice(0, -1).join("/");
+  const expected = requiredExtension.toLowerCase();
+  const hasExtension = baseName.toLowerCase().endsWith(expected);
+  const stem = hasExtension
+    ? baseName.slice(0, baseName.length - expected.length)
+    : baseName;
+
+  return {
+    relativePath: toPosixPath(normalized),
+    baseName,
+    directory,
+    stem,
+    extension: hasExtension ? expected : "",
+  };
+}
