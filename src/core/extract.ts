@@ -51,3 +51,14 @@ export function extractUpdateDate(
   }
   return { date, time };
 }
+
+/** Extract all body-level metadata in one call. */
+export function extractDocumentMetadata(
+  text: string,
+  fileName: string,
+  rules: Pick<CompiledContentRules, "content" | "dateRegex">,
+): DocumentMetadata {
+  const title = extractTitle(text, fileName, rules);
+  const { date, time } = extractUpdateDate(text, fileName, rules);
+  return { title, date, time };
+}
