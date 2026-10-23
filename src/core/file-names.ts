@@ -45,3 +45,22 @@ export function splitFileName(
     extension: hasExtension ? expected : "",
   };
 }
+
+/** Check that extracted capture groups obey the configured character rules. */
+function assertAllowedCharacters(
+  fileName: string,
+  groupName: string,
+  value: string,
+  forbidden: readonly string[],
+): void {
+  for (const pattern of forbidden) {
+    if (pattern && new RegExp(pattern).test(value)) {
+      throw new ContentParseError(
+        fileName,
+        `forbidden character in "${groupName}" segment`,
+      );
+    }
+  }
+}
+
+/** Apply the configured filename pattern to a single file name. */
