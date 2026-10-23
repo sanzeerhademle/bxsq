@@ -22,3 +22,17 @@ export class ContentInventoryError extends Error {
 }
 
 /** Raised when config/content-rules.json is missing, malformed, or inconsistent. */
+export class ContentRulesError extends ContentInventoryError {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super("CONTENT_RULES_ERROR", message, options);
+  }
+}
+
+/** Raised when the content root cannot be read or walked. */
+export class ContentScanError extends ContentInventoryError {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super("CONTENT_SCAN_ERROR", message, options);
+  }
+}
+
+/** Raised when a content asset cannot be parsed against the configured rules. */
