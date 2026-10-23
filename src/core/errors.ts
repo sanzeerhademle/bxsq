@@ -36,3 +36,18 @@ export class ContentScanError extends ContentInventoryError {
 }
 
 /** Raised when a content asset cannot be parsed against the configured rules. */
+export class ContentParseError extends ContentInventoryError {
+  readonly fileName: string;
+
+  constructor(fileName: string, message: string, options?: { cause?: unknown }) {
+    super("CONTENT_PARSE_ERROR", `${fileName}: ${message}`, options);
+    this.fileName = fileName;
+  }
+}
+
+/** Raised when the generated index cannot be written to disk. */
+export class ContentWriteError extends ContentInventoryError {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super("CONTENT_WRITE_ERROR", message, options);
+  }
+}
