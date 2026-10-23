@@ -51,3 +51,16 @@ export class ContentWriteError extends ContentInventoryError {
     super("CONTENT_WRITE_ERROR", message, options);
   }
 }
+
+/** Convert an unknown thrown value into a typed inventory error. */
+export function toInventoryError(
+  error: unknown,
+  fallback: (message: string, options: { cause: unknown }) => ContentInventoryError,
+  context: string,
+): ContentInventoryError {
+  if (error instanceof ContentInventoryError) {
+    return error;
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  return fallback(`${context}: ${message}`, { cause: error });
+}
