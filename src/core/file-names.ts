@@ -64,3 +64,48 @@ function assertAllowedCharacters(
 }
 
 /** Apply the configured filename pattern to a single file name. */
+export function parseFileName(
+  fileName: string,
+  rules: Pick<CompiledContentRules, "filename" | "filenameRegex">,
+): FileNameMetadata {
+  const { filename, filenameRegex } = rules;
+  const split = splitFileName(fileName, filename.extension);
+  if (split.extension === "") {
+    throw new ContentParseError(
+      fileName,
+      `does not have configured extension "${filename.extension}"`,
+    );
+  }
+
+  filenameRegex.lastIndex = 0;
+  const match = filenameRegex.exec(split.baseName);
+  if (!match || !match.groups) {
+    throw new ContentParseError(
+      fileName,
+      `does not match configured naming rule "${filename.pattern}"`,
+    );
+  }
+
+  const values: Record<string, string> = {};
+  for (const group of filename.requiredGroups) {
+    const value = (match.groups[group] ?? "").trim();
+    if (!value) {
+      throw new ContentParseError(fileName, `empty "${group}" segment`);
+    }
+    assertAllowedCharacters(
+      fileName,
+      group,
+      value,
+      filename.forbiddenInGroups,
+    );
+    values[group] = value;
+  }
+
+  const year = trimOrNull(match.groups[filename.yearGroup]);
+  return {
+    year,
+    column: values.column,
+    topic: values.topic,
+    source: values.source,
+  };
+}
