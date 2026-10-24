@@ -195,3 +195,19 @@ export function loadRules(configPath: string): CompiledContentRules {
 
   return validateRules(parsed);
 }
+
+/** Default file-backed rules reader. */
+export const fileRulesReader: RulesReader = {
+  load: loadRules,
+};
+
+/** Resolve the content root relative to the project root. */
+export function resolveContentRoot(
+  projectRoot: string,
+  rules: Pick<ContentRules, "contentRoot">,
+): string {
+  return isAbsolute(rules.contentRoot)
+    ? resolve(rules.contentRoot)
+    : resolve(projectRoot, rules.contentRoot);
+}
+
