@@ -172,3 +172,26 @@ export function validateRules(raw: unknown): CompiledContentRules {
     dateRegex,
   };
 }
+
+/** Load and validate a JSON rules file from disk. */
+export function loadRules(configPath: string): CompiledContentRules {
+  let text: string;
+  try {
+    text = readFileSync(configPath, "utf8");
+  } catch (cause) {
+    throw new ContentRulesError(`Cannot read rules file "${configPath}"`, {
+      cause,
+    });
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (cause) {
+    throw new ContentRulesError(`Invalid JSON in rules file "${configPath}"`, {
+      cause,
+    });
+  }
+
+  return validateRules(parsed);
+}
