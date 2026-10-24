@@ -211,3 +211,68 @@ export function resolveContentRoot(
     : resolve(projectRoot, rules.contentRoot);
 }
 
+function isIgnoredEntry(
+  relativePath: string,
+  rules: Pick<ContentRules, "ignore" | "filename">,
+  isDirectory: boolean,
+): boolean {
+  const normalized = toPosixPath(relativePath).replace(/^\.\//, "");
+  if (!isRelativePathSafe(normalized)) {
+    return true;
+  }
+
+  const segments = normalized.split("/");
+  if (rules.ignore.rootOnly && segments.length > (isDirectory ? 0 : 1)) {
+    return true;
+  }
+  if (segments.some((segment) => rules.ignore.directories.includes(segment))) {
+    return true;
+  }
+  const baseName = segments[segments.length - 1];
+  if (rules.ignore.hiddenFiles && baseName.startsWith(".")) {
+    return true;
+  }
+  if (rules.ignore.files.includes(baseName)) {
+    return true;
+  }
+  if (
+    !isDirectory &&
+    !baseName.toLowerCase().endsWith(rules.filename.extension.toLowerCase())
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/** Decide whether a directory should be skipped while walking recursively. */
+export function isIgnoredDirectory(
+  relativePath: string,
+  rules: Pick<ContentRules, "ignore" | "filename">,
+): boolean {
+  return isIgnoredEntry(relativePath, rules, true);
+}
+
+/**
+ * Decide whether a candidate entry is part of the content asset set.
+ * `relativePath` is relative to the resolved content root.
+ */
+export function isIgnoredPath(
+  relativePath: string,
+  rules: Pick<ContentRules, "ignore" | "filename">,
+): boolean {
+  return isIgnoredEntry(relativePath, rules, false);
+}
+
+/** Resolve a path relative to the project root and ensure it stays inside it. */
+export function resolveWithinProject(
+  projectRoot: string,
+  candidate: string,
+): string {
+  const root = resolve(projectRoot);
+  const target = isAbsolute(candidate) ? resolve(candidate) : resolve(root, candidate);
+  const rel = relative(root, target);
+  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+    throw new ContentRulesError(`Path "${candidate}" escapes project root`);
+  }
+  return target;
+}
