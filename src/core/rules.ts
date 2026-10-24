@@ -52,3 +52,123 @@ function compileRegex(pattern: string, path: string): RegExp {
 }
 
 /** Validate raw rule data and compile the configured patterns. */
+export function validateRules(raw: unknown): CompiledContentRules {
+  if (!isRecord(raw)) {
+    throw new ContentRulesError("Rules document must be a JSON object");
+  }
+
+  const version = assertPositiveInteger(raw.version, "version");
+  const contentRoot = assertString(raw.contentRoot, "contentRoot");
+  const outputManifest = assertString(raw.outputManifest, "outputManifest");
+
+  if (!isRecord(raw.ignore)) {
+    throw new ContentRulesError('"ignore" must be an object');
+  }
+  if (typeof raw.ignore.rootOnly !== "boolean") {
+    throw new ContentRulesError('"ignore.rootOnly" must be a boolean');
+  }
+  if (typeof raw.ignore.hiddenFiles !== "boolean") {
+    throw new ContentRulesError('"ignore.hiddenFiles" must be a boolean');
+  }
+  const ignore: IgnoreRules = {
+    rootOnly: raw.ignore.rootOnly,
+    directories: assertStringArray(raw.ignore.directories, "ignore.directories"),
+    files: assertStringArray(raw.ignore.files, "ignore.files"),
+    hiddenFiles: raw.ignore.hiddenFiles,
+  };
+
+  if (!isRecord(raw.filename)) {
+    throw new ContentRulesError('"filename" must be an object');
+  }
+  const extension = assertString(raw.filename.extension, "filename.extension");
+  if (!extension.startsWith(".")) {
+    throw new ContentRulesError('"filename.extension" must start with "."');
+  }
+  const pattern = assertString(raw.filename.pattern, "filename.pattern");
+  const requiredGroups = assertStringArray(
+    raw.filename.requiredGroups,
+    "filename.requiredGroups",
+  );
+  const forbiddenInGroups = assertStringArray(
+    raw.filename.forbiddenInGroups,
+    "filename.forbiddenInGroups",
+  );
+  const yearGroup = assertString(raw.filename.yearGroup, "filename.yearGroup");
+  const filenameRegex = compileRegex(pattern, "filename.pattern");
+
+  for (const group of [...requiredGroups, yearGroup]) {
+    if (!filenameRegex.source.includes(`(?<${group}>`)) {
+      throw new ContentRulesError(
+        `"filename.pattern" is missing named capture group "${group}"`,
+      );
+    }
+  }
+
+  if (!isRecord(raw.content)) {
+    throw new ContentRulesError('"content" must be an object');
+  }
+  const encoding = assertString(raw.content.encoding, "content.encoding");
+  if (!Buffer.isEncoding(encoding)) {
+    throw new ContentRulesError(
+      `Unsupported encoding "${encoding}" ("content.encoding")`,
+    );
+  }
+  const datePattern = assertString(raw.content.datePattern, "content.datePattern");
+  const dateRegex = compileRegex(datePattern, "content.datePattern");
+  if (!dateRegex.source.includes("(?<date>")) {
+    throw new ContentRulesError(
+      '"content.datePattern" is missing named capture group "date"',
+    );
+  }
+  const content: ContentExtractionRules = {
+    encoding: encoding as BufferEncoding,
+    datePattern,
+    titleDelimiter: assertString(
+      raw.content.titleDelimiter,
+      "content.titleDelimiter",
+      true,
+    ),
+    maxTitleLength: assertPositiveInteger(
+      raw.content.maxTitleLength,
+      "content.maxTitleLength",
+    ),
+  };
+
+  if (!isRecord(raw.manifest)) {
+    throw new ContentRulesError('"manifest" must be an object');
+  }
+  if (typeof raw.manifest.includeSha256 !== "boolean") {
+    throw new ContentRulesError('"manifest.includeSha256" must be a boolean');
+  }
+  if (raw.manifest.sortBy !== "file") {
+    throw new ContentRulesError('"manifest.sortBy" must be "file"');
+  }
+  const manifest: ManifestRules = {
+    sortBy: "file",
+    includeSha256: raw.manifest.includeSha256,
+    schemaVersion: assertPositiveInteger(
+      raw.manifest.schemaVersion,
+      "manifest.schemaVersion",
+    ),
+  };
+
+  const filename: FilenameRules = {
+    extension,
+    pattern,
+    requiredGroups,
+    forbiddenInGroups,
+    yearGroup,
+  };
+
+  return {
+    version,
+    contentRoot,
+    outputManifest,
+    ignore,
+    filename,
+    content,
+    manifest,
+    filenameRegex,
+    dateRegex,
+  };
+}
