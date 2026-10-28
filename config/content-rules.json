@@ -2,6 +2,7 @@
   "version": 1,
   "contentRoot": ".",
   "outputManifest": "content-manifest.json",
+  "outputConflicts": "reports/content-conflicts.json",
   "ignore": {
     "rootOnly": true,
     "directories": [
