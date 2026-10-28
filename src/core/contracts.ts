@@ -43,6 +43,8 @@ export interface ContentRules {
   ignore: IgnoreRules;
   filename: FilenameRules;
   content: ContentExtractionRules;
+  normalization: CompiledNormalizationRules;
+  conflicts: ConflictRules;
   manifest: ManifestRules;
 }
 
