@@ -31,8 +31,15 @@
   "filename": {
     "extension": ".md",
     "pattern": "^(?<year>\\d{4})?(?<column>[^：:]+?)[：:](?<topic>.+)-(?<source>[^-]+)\\.md$",
-    "requiredGroups": ["column", "topic", "source"],
-    "forbiddenInGroups": ["\\r", "\\n"],
+    "requiredGroups": [
+      "column",
+      "topic",
+      "source"
+    ],
+    "forbiddenInGroups": [
+      "\\r",
+      "\\n"
+    ],
     "yearGroup": "year"
   },
   "content": {
