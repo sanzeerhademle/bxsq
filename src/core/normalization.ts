@@ -56,3 +56,61 @@ export interface ConflictRules {
   normalizationChanges: ConflictSeverity;
   unknownDictionaryTerms: ConflictSeverity;
 }
+
+/** Single locatable finding in the conflict report. */
+export interface ConflictIssue {
+  kind: ConflictKind;
+  severity: ConflictSeverity;
+  file: string;
+  field: string;
+  message: string;
+  raw?: string;
+  normalized?: string;
+  relatedFiles?: string[];
+}
+
+/** A group of files sharing the same normalized slug. */
+export interface SlugGroup {
+  slug: string;
+  files: string[];
+}
+
+/** A group of files sharing a normalized title with differing semantics. */
+export interface TitleConflictGroup {
+  title: string;
+  files: string[];
+}
+
+/** Normalized view of a single content entry. */
+export interface NormalizedEntry {
+  file: string;
+  slug: string;
+  column: string;
+  source: string;
+  topic: string;
+  title: string;
+  titleNormalized: string;
+  year: string | null;
+  date: string;
+  normalizedFields: Partial<Record<NormalizedField, string>>;
+  unknownTerms: Array<{ field: DictionaryField; value: string }>;
+}
+
+/** Complete report persisted to reports/content-conflicts.json. */
+export interface ConflictReport {
+  schemaVersion: number;
+  generatedAt: string;
+  rulesVersion: number;
+  totalEntries: number;
+  totalIssues: number;
+  countsByKind: Record<ConflictKind, number>;
+  countsBySeverity: Record<ConflictSeverity, number>;
+  duplicateSlugs: SlugGroup[];
+  conflictTitles: TitleConflictGroup[];
+  issues: ConflictIssue[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
