@@ -39,6 +39,7 @@ export interface ContentRules {
   version: number;
   contentRoot: string;
   outputManifest: string;
+  outputConflicts: string;
   ignore: IgnoreRules;
   filename: FilenameRules;
   content: ContentExtractionRules;
