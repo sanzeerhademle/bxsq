@@ -16,7 +16,8 @@
       "docs",
       "dist",
       "build",
-      "coverage"
+      "coverage",
+      "reports"
     ],
     "files": [
       "README.md",
