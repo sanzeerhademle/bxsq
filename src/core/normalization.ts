@@ -238,3 +238,52 @@ export function validateConflictRules(raw: unknown): ConflictRules {
     ),
   };
 }
+
+/** Apply case folding and longest-first synonym substitution to a string. */
+export function applySynonyms(
+  value: string,
+  rules: CompiledNormalizationRules,
+): string {
+  let text = (rules.caseFold ? value.toLowerCase() : value).trim();
+  for (const key of rules.synonymKeys) {
+    if (key.length > 0 && text.includes(key)) {
+      text = text.split(key).join(rules.synonyms[key] ?? key);
+    }
+  }
+  return text;
+}
+
+const FIELD_TO_DICTIONARY: Partial<Record<NormalizedField, DictionaryField>> = {
+  column: "columns",
+  source: "sources",
+  topic: "topics",
+};
+
+/** Normalize a single metadata field through synonyms and its dictionary. */
+export function normalizeField(
+  value: string,
+  field: NormalizedField,
+  rules: CompiledNormalizationRules,
+): { value: string; changed: boolean; unknown: boolean } {
+  const folded = applySynonyms(value, rules);
+  const dictionaryField = FIELD_TO_DICTIONARY[field];
+  const map = dictionaryField ? rules.compiledDictionaries[dictionaryField] : null;
+  const canonical = map?.get(foldKey(folded, rules.caseFold)) ?? folded;
+  const unknown =
+    dictionaryField !== undefined &&
+    canonical === folded &&
+    !rules.knownTerms.has(foldKey(folded, rules.caseFold));
+  return {
+    value: unknown && rules.unknownPolicy === "drop" ? "" : canonical,
+    changed: canonical !== value,
+    unknown,
+  };
+}
+
+/** Build a canonical slug for duplicate detection from a filename stem. */
+export function buildSlug(
+  stem: string,
+  rules: CompiledNormalizationRules,
+): string {
+  return applySynonyms(stem, rules).replace(/\s+/g, "").trim();
+}
