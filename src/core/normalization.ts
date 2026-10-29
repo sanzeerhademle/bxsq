@@ -148,3 +148,93 @@ function foldKey(value: string, caseFold: boolean): string {
 }
 
 /** Validate and compile normalization settings from a raw rules document. */
+export function validateNormalization(raw: unknown): CompiledNormalizationRules {
+  if (!isRecord(raw)) {
+    throw new ContentRulesError('"normalization" must be an object');
+  }
+  if (typeof raw.caseFold !== "boolean") {
+    throw new ContentRulesError('"normalization.caseFold" must be a boolean');
+  }
+  const caseFold = raw.caseFold;
+  const synonyms = assertDictionary(raw.synonyms, "normalization.synonyms");
+  for (const [key, target] of Object.entries(synonyms)) {
+    if (foldKey(key, caseFold) === foldKey(target, caseFold)) {
+      continue;
+    }
+    if (!Object.prototype.hasOwnProperty.call(synonyms, target)) {
+      throw new ContentRulesError(
+        `"normalization.synonyms.${key}" maps to unknown canonical form "${target}"`,
+      );
+    }
+  }
+  if (!isRecord(raw.dictionaries)) {
+    throw new ContentRulesError('"normalization.dictionaries" must be an object');
+  }
+  const dictionaries = {} as Record<DictionaryField, Record<string, string>>;
+  for (const field of DICTIONARY_FIELDS) {
+    dictionaries[field] = assertDictionary(
+      raw.dictionaries[field],
+      `normalization.dictionaries.${field}`,
+    );
+  }
+  const policy = raw.unknownPolicy;
+  if (policy !== "keep" && policy !== "warn" && policy !== "drop") {
+    throw new ContentRulesError(
+      '"normalization.unknownPolicy" must be "keep", "warn", or "drop"',
+    );
+  }
+
+  const compiledDictionaries = {} as Record<
+    DictionaryField,
+    Map<string, string>
+  >;
+  for (const field of DICTIONARY_FIELDS) {
+    const map = new Map<string, string>();
+    for (const [key, value] of Object.entries(dictionaries[field])) {
+      map.set(foldKey(key, caseFold), value);
+    }
+    compiledDictionaries[field] = map;
+  }
+  const knownTerms = new Set<string>();
+  for (const field of DICTIONARY_FIELDS) {
+    for (const value of Object.values(dictionaries[field])) {
+      knownTerms.add(foldKey(value, caseFold));
+    }
+  }
+  const synonymKeys = Object.keys(synonyms)
+    .sort((left, right) => compareStrings(right.length, left.length) || compareStrings(left, right))
+    .map((key) => foldKey(key, caseFold));
+
+  return {
+    caseFold,
+    synonyms,
+    dictionaries,
+    unknownPolicy: policy,
+    synonymKeys,
+    compiledDictionaries,
+    knownTerms,
+  };
+}
+
+/** Validate conflict severity settings from a raw rules document. */
+export function validateConflictRules(raw: unknown): ConflictRules {
+  if (!isRecord(raw)) {
+    throw new ContentRulesError('"conflicts" must be an object');
+  }
+  return {
+    duplicateSlug: assertSeverity(raw.duplicateSlug, "conflicts.duplicateSlug"),
+    conflictTitle: assertSeverity(raw.conflictTitle, "conflicts.conflictTitle"),
+    anomalousMetadata: assertSeverity(
+      raw.anomalousMetadata,
+      "conflicts.anomalousMetadata",
+    ),
+    normalizationChanges: assertSeverity(
+      raw.normalizationChanges,
+      "conflicts.normalizationChanges",
+    ),
+    unknownDictionaryTerms: assertSeverity(
+      raw.unknownDictionaryTerms,
+      "conflicts.unknownDictionaryTerms",
+    ),
+  };
+}
