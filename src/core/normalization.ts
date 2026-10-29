@@ -114,3 +114,37 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function assertSeverity(value: unknown, path: string): ConflictSeverity {
+  if (value !== "info" && value !== "warning" && value !== "error") {
+    throw new ContentRulesError(
+      `"${path}" must be "info", "warning", or "error"`,
+    );
+  }
+  return value;
+}
+
+function assertDictionary(
+  value: unknown,
+  path: string,
+): Record<string, string> {
+  if (!isRecord(value)) {
+    throw new ContentRulesError(`"${path}" must be an object`);
+  }
+  const result: Record<string, string> = {};
+  for (const [key, target] of Object.entries(value)) {
+    if (typeof target !== "string" || target.trim().length === 0) {
+      throw new ContentRulesError(`"${path}.${key}" must be a non-empty string`);
+    }
+    if (key.trim().length === 0) {
+      throw new ContentRulesError(`"${path}" contains an empty key`);
+    }
+    result[key] = target;
+  }
+  return result;
+}
+
+function foldKey(value: string, caseFold: boolean): string {
+  return (caseFold ? value.toLowerCase() : value).trim();
+}
+
+/** Validate and compile normalization settings from a raw rules document. */
