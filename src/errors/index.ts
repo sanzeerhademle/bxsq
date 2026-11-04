@@ -44,3 +44,46 @@ export const EXIT_CODES = {
   PATH: 7,
   UNKNOWN: 1,
 } as const;
+
+export type InventoryExitCode =
+  (typeof EXIT_CODES)[keyof typeof EXIT_CODES];
+
+export interface InventoryErrorOptions {
+  cause?: unknown;
+  hint?: string;
+  detail?: string;
+}
+
+/** Base class of all inventory errors. */
+export class InventoryError extends Error {
+  readonly code: ErrorCode;
+  readonly exitCode: InventoryExitCode;
+  readonly hint: string;
+  readonly detail?: string;
+  readonly category: "config" | "validation" | "io" | "parse" | "path";
+
+  constructor(
+    code: ErrorCode,
+    exitCode: InventoryExitCode,
+    category: InventoryError["category"],
+    message: string,
+    hint: string,
+    options?: InventoryErrorOptions,
+  ) {
+    const fullMessage = options?.detail
+      ? `${message}：${options.detail}`
+      : message;
+    super(fullMessage, options?.cause ? { cause: options.cause } : undefined);
+    this.name = new.target.name;
+    this.code = code;
+    this.exitCode = exitCode;
+    this.category = category;
+    this.hint = hint;
+    this.detail = options?.detail;
+  }
+
+  /** Format a single-line CLI diagnostic including the fix hint. */
+  format(): string {
+    return `[${this.code}] ${this.message}\n修复建议：${this.hint}`;
+  }
+}
