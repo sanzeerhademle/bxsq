@@ -168,3 +168,44 @@ export class PathEscapeError extends InventoryError {
     );
   }
 }
+
+/** Map a legacy code to the unified error code. */
+export function toUnifiedCode(code: string): InventoryErrorCode {
+  if (code in LEGACY_ERROR_CODES) {
+    return LEGACY_ERROR_CODES[code as LegacyErrorCode];
+  }
+  return (Object.values(ERROR_CODES) as readonly string[]).includes(code)
+    ? (code as InventoryErrorCode)
+    : ERROR_CODES.UNKNOWN;
+}
+
+/** Map a unified (or legacy) error code to its process exit code. */
+export function exitCodeFor(code: string): InventoryExitCode {
+  switch (toUnifiedCode(code)) {
+    case ERROR_CODES.CONFIG:
+      return EXIT_CODES.CONFIG;
+    case ERROR_CODES.VALIDATION:
+      return EXIT_CODES.VALIDATION;
+    case ERROR_CODES.IO:
+      return EXIT_CODES.IO;
+    case ERROR_CODES.PARSE:
+      return EXIT_CODES.PARSE;
+    case ERROR_CODES.PATH:
+      return EXIT_CODES.PATH;
+    default:
+      return EXIT_CODES.UNKNOWN;
+  }
+}
+
+/** Convert an unknown thrown value into an InventoryError with a fix hint. */
+export function toInventoryError(
+  error: unknown,
+  context: string,
+  factory: (message: string, options: InventoryErrorOptions) => InventoryError,
+): InventoryError {
+  if (error instanceof InventoryError) {
+    return error;
+  }
+  const detail = error instanceof Error ? error.message : String(error);
+  return factory(context, { cause: error, detail });
+}
