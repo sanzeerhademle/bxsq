@@ -125,3 +125,46 @@ export class ValidationError extends InventoryError {
 }
 
 /** Filesystem read/write failure. */
+export class IoError extends InventoryError {
+  constructor(message: string, options?: InventoryErrorOptions) {
+    super(
+      ERROR_CODES.IO,
+      EXIT_CODES.IO,
+      "io",
+      message,
+      "检查目录权限、磁盘空间与 --root 指定的项目根目录是否正确。",
+      options,
+    );
+  }
+}
+
+/** A content file cannot be parsed according to the naming/body rules. */
+export class ParseError extends InventoryError {
+  readonly fileName: string;
+
+  constructor(fileName: string, message: string, options?: InventoryErrorOptions) {
+    super(
+      ERROR_CODES.PARSE,
+      EXIT_CODES.PARSE,
+      "parse",
+      `${fileName}：${message}`,
+      "按「年份?栏目：主题-来源.md」重命名文件，首行写标题（可用 ✅ 分隔），正文包含「更新时间：YYYY-MM-DD HH:MM:SS」。",
+      options,
+    );
+    this.fileName = fileName;
+  }
+}
+
+/** Path traversal or escaped project boundary. */
+export class PathEscapeError extends InventoryError {
+  constructor(message: string, options?: InventoryErrorOptions) {
+    super(
+      ERROR_CODES.PATH,
+      EXIT_CODES.PATH,
+      "path",
+      message,
+      "改用项目根目录内的相对路径，避免 ..、绝对路径或盘符跳转。",
+      options,
+    );
+  }
+}
