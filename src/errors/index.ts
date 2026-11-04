@@ -87,3 +87,41 @@ export class InventoryError extends Error {
     return `[${this.code}] ${this.message}\n修复建议：${this.hint}`;
   }
 }
+
+/** Configuration file missing, unreadable, invalid JSON, or inconsistent. */
+export class ConfigError extends InventoryError {
+  constructor(message: string, options?: InventoryErrorOptions) {
+    super(
+      ERROR_CODES.CONFIG,
+      EXIT_CODES.CONFIG,
+      "config",
+      message,
+      "检查 config/content-rules.json 是否存在且为合法 JSON，或改用 --config 指定正确的配置文件。",
+      options,
+    );
+  }
+}
+
+/** Boundary validation failed for a field, date, dictionary, or content asset. */
+export class ValidationError extends InventoryError {
+  readonly field?: string;
+  readonly fileName?: string;
+
+  constructor(
+    message: string,
+    options?: InventoryErrorOptions & { field?: string; fileName?: string },
+  ) {
+    super(
+      ERROR_CODES.VALIDATION,
+      EXIT_CODES.VALIDATION,
+      "validation",
+      message,
+      "根据提示修正配置字段或内容文件，确保必填字段完整、日期合法且栏目/来源在词典中。",
+      options,
+    );
+    this.field = options?.field;
+    this.fileName = options?.fileName;
+  }
+}
+
+/** Filesystem read/write failure. */
