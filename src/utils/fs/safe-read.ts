@@ -107,3 +107,15 @@ export function decodeUtf8Strict(bytes: Buffer): {
   }
   return { ok: true, text, hadBom };
 }
+
+/** Check whether a relative path is a valid safe file reference inside a root. */
+export function isSafeRelativePath(candidate: string): boolean {
+  if (!candidate || candidate.startsWith("#") || candidate.startsWith("?")) {
+    return false;
+  }
+  const withoutFragment = candidate.split(/[?#]/, 1)[0] ?? "";
+  if (!withoutFragment || withoutFragment.endsWith("/")) {
+    return false;
+  }
+  return isRelativePathSafe(withoutFragment.replace(/\\/g, "/"));
+}
