@@ -27,3 +27,22 @@ export function classifyReadError(error: unknown): SafeReadResult["reason"] | nu
   }
   return null;
 }
+
+/** Resolve a candidate path and confirm it stays inside the given root. */
+export function resolveSafeWithin(
+  root: string,
+  candidate: string,
+): { ok: true; absolute: string } | { ok: false; message: string } {
+  const base = resolve(root);
+  const target = isAbsolute(candidate) ? resolve(candidate) : resolve(base, candidate);
+  const rel = relative(base, target);
+  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+    return { ok: false, message: `Path "${candidate}" escapes root "${base}"` };
+  }
+  if (!isRelativePathSafe(rel.replace(/\\/g, "/")) && rel !== "") {
+    return { ok: false, message: `Unsafe relative path "${candidate}"` };
+  }
+  return { ok: true, absolute: target };
+}
+
+/** Read a regular file without throwing, returning a typed degradation reason. */
