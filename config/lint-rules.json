@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "schemaVersion": 1,
+  "outputReport": "reports/validation-report.json",
+  "encoding": "utf8",
+  "maxFileBytes": 1048576,
+  "frontmatter": {
+    "required": false,
+    "requiredKeys": ["title", "date"]
+  },
+  "headings": {
+    "maxLevel": 6,
+    "requireSingleH1": false,
+    "allowHtmlHeadings": true,
+    "maxSkipLevel": 1
+  },
+  "links": {
+    "checkInternal": true,
+    "checkAttachments": true,
+    "allowedAttachmentExtensions": [
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".gif",
+      ".webp",
+      ".svg",
+      ".pdf",
+      ".zip",
+      ".txt",
+      ".json"
+    ],
+    "allowExternal": true
+  },
+  "duplicates": {
+    "checkSlug": true,
+    "slugSource": "stem"
+  },
+  "severity": {
+    "invalidEncoding": "error",
+    "unreadableFile": "error",
+    "missingFile": "error",
+    "invalidFrontmatter": "error",
+    "headingLevelJump": "warning",
+    "multipleH1": "warning",
+    "brokenInternalLink": "error",
+    "missingAttachment": "warning",
+    "duplicateSlug": "warning"
+  }
+}
