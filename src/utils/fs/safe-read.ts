@@ -73,3 +73,37 @@ export function safeReadFile(
     };
   }
 }
+
+/** Decode bytes strictly as UTF-8; report BOM, replacement chars, and NUL bytes. */
+export function decodeUtf8Strict(bytes: Buffer): {
+  ok: true;
+  text: string;
+  hadBom: boolean;
+} | {
+  ok: false;
+  reason: "invalid-utf8" | "nul-byte" | "replacement-char";
+  message: string;
+} {
+  const hadBom = bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(hadBom ? bytes.subarray(3) : bytes);
+  } catch (error) {
+    return {
+      ok: false,
+      reason: "invalid-utf8",
+      message: error instanceof Error ? error.message : "Invalid UTF-8 byte sequence",
+    };
+  }
+  if (text.includes("\0")) {
+    return { ok: false, reason: "nul-byte", message: "Text contains NUL byte" };
+  }
+  if (text.includes("\ufffd")) {
+    return {
+      ok: false,
+      reason: "replacement-char",
+      message: "Text contains Unicode replacement character",
+    };
+  }
+  return { ok: true, text, hadBom };
+}
