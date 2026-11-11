@@ -46,3 +46,30 @@ export function resolveSafeWithin(
 }
 
 /** Read a regular file without throwing, returning a typed degradation reason. */
+export function safeReadFile(
+  absolutePath: string,
+  options: SafeReadOptions = {},
+): SafeReadResult {
+  try {
+    const info = statSync(absolutePath);
+    if (!info.isFile()) {
+      return { ok: false, reason: "unreadable", message: `Not a regular file: ${absolutePath}` };
+    }
+    if (options.maxBytes !== undefined && info.size > options.maxBytes) {
+      return {
+        ok: false,
+        reason: "too-large",
+        message: `File exceeds ${options.maxBytes} bytes: ${absolutePath}`,
+      };
+    }
+    return { ok: true, bytes: readFileSync(absolutePath) };
+  } catch (error) {
+    const reason = classifyReadError(error);
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      reason: reason ?? "unreadable",
+      message: `${reason ?? "unreadable"}: ${message}`,
+    };
+  }
+}
