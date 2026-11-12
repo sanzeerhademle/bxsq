@@ -160,3 +160,8 @@ export function loadLintRules(configPath: string): LintRules {
   }
   return validateLintRules(parsed);
 }
+
+/** Resolve the report output path inside the project boundary. */
+export function resolveReportPath(projectRoot: string, rules: LintRules): string {
+  return resolveWithinProject(projectRoot, rules.outputReport);
+}
