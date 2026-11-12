@@ -95,3 +95,26 @@ export interface ValidationReport {
   files: LintFileStatus[];
   issues: LintIssue[];
 }
+
+export interface LintOptions {
+  projectRoot: string;
+  configPath?: string;
+  /** Explicit list of relative content files; defaults to discovery via rules. */
+  files?: string[];
+  now?: Date;
+}
+
+export const DEFAULT_LINT_CONFIG_PATH = "config/lint-rules.json";
+
+/** Ordered list of issue codes for deterministic report aggregation. */
+export const LINT_RULE_CODES: readonly LintRuleCode[] = [
+  "invalid-encoding",
+  "missing-file",
+  "unreadable-file",
+  "invalid-frontmatter",
+  "heading-level-jump",
+  "multiple-h1",
+  "broken-internal-link",
+  "missing-attachment",
+  "duplicate-slug",
+];
