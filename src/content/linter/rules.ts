@@ -143,3 +143,20 @@ export function validateLintRules(raw: unknown): LintRules {
     severity,
   };
 }
+
+/** Load and validate a lint rules JSON file from disk. */
+export function loadLintRules(configPath: string): LintRules {
+  let text: string;
+  try {
+    text = readFileSync(configPath, "utf8");
+  } catch (cause) {
+    throw new LintRulesError(`Cannot read lint rules file "${configPath}"`, { cause });
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (cause) {
+    throw new LintRulesError(`Invalid JSON in lint rules file "${configPath}"`, { cause });
+  }
+  return validateLintRules(parsed);
+}
