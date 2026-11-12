@@ -24,3 +24,30 @@ export interface HeadingRules {
   allowHtmlHeadings: boolean;
   maxSkipLevel: number;
 }
+
+export interface LinkRules {
+  checkInternal: boolean;
+  checkAttachments: boolean;
+  allowedAttachmentExtensions: string[];
+  allowExternal: boolean;
+}
+
+export interface DuplicateRules {
+  checkSlug: boolean;
+  slugSource: "stem" | "file";
+}
+
+export type LintSeverityMap = Record<LintRuleCode, Severity>;
+
+export interface LintRules {
+  version: number;
+  schemaVersion: number;
+  outputReport: string;
+  encoding: BufferEncoding;
+  maxFileBytes: number;
+  frontmatter: FrontmatterRules;
+  headings: HeadingRules;
+  links: LinkRules;
+  duplicates: DuplicateRules;
+  severity: LintSeverityMap;
+}
