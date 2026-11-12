@@ -74,3 +74,24 @@ export interface LintFileStatus {
   /** Degradation reason when status is "degraded". */
   reason?: "missing" | "unreadable" | "unsafe-path" | "too-large" | "invalid-encoding";
 }
+
+export interface LintSummary {
+  filesTotal: number;
+  filesChecked: number;
+  filesDegraded: number;
+  errors: number;
+  warnings: number;
+  info: number;
+  byCode: Record<LintRuleCode, number>;
+}
+
+export interface ValidationReport {
+  schemaVersion: number;
+  rulesVersion: number;
+  generatedAt: string;
+  contentRoot: string;
+  ok: boolean;
+  summary: LintSummary;
+  files: LintFileStatus[];
+  issues: LintIssue[];
+}
