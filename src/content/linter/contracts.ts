@@ -51,3 +51,26 @@ export interface LintRules {
   duplicates: DuplicateRules;
   severity: LintSeverityMap;
 }
+
+export interface LintIssue {
+  code: LintRuleCode;
+  severity: Severity;
+  file: string;
+  line: number | null;
+  message: string;
+  /** Referenced target for link/attachment issues, when applicable. */
+  target?: string;
+}
+
+export interface LintFileStatus {
+  file: string;
+  status: "checked" | "degraded";
+  bytes: number | null;
+  sha256: string | null;
+  slug: string | null;
+  headingCount: number;
+  internalLinkCount: number;
+  attachmentCount: number;
+  /** Degradation reason when status is "degraded". */
+  reason?: "missing" | "unreadable" | "unsafe-path" | "too-large" | "invalid-encoding";
+}
