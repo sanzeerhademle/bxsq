@@ -1,4 +1,4 @@
-export { ContentInventoryError, ContentParseError, ContentRulesError } from "./errors.ts";
+/** Public API of the content inventory and normalization pipeline. */
 export {
   buildManifest,
   DEFAULT_CONFIG_PATH,
