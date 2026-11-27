@@ -1,12 +1,15 @@
 /** Public API of the content inventory and normalization pipeline. */
 export {
-  buildManifest,
-  DEFAULT_CONFIG_PATH,
-  discoverContentFiles,
-  runInventory,
-  writeManifest,
-} from "./inventory.ts";
-export type { ContentManifest, InventoryOptions } from "./inventory.ts";
+  ContentInventoryError,
+  ContentParseError,
+  ContentRulesError,
+  ContentScanError,
+  ContentWriteError,
+  toInventoryError,
+} from "../core/errors.ts";
+export { extractDocumentMetadata, extractTitle, extractUpdateDate } from "../core/extract.ts";
+export { parseFileName, splitFileName } from "../core/file-names.ts";
+export type { SplitFileName } from "../core/file-names.ts";
 export {
   extractTitle,
   extractUpdateDate,
