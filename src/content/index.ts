@@ -43,6 +43,7 @@ export {
 } from "../core/rules.ts";
 export type {
   CompiledContentRules,
+  ContentEntry,
   ContentExtractionRules,
   ContentRules,
   FilenameRules,
