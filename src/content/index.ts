@@ -40,7 +40,7 @@ export {
   resolveContentRoot,
   resolveWithinProject,
   validateRules,
-} from "./rules.ts";
+} from "../core/rules.ts";
 export type {
   CompiledContentRules,
   ContentExtractionRules,
