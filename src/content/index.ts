@@ -33,6 +33,8 @@ export type {
   TitleConflictGroup,
 } from "../core/normalization.ts";
 export {
+  fileRulesReader,
+  isIgnoredDirectory,
   isIgnoredPath,
   loadRules,
   resolveContentRoot,
