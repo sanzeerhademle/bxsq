@@ -45,6 +45,7 @@ export type {
   CompiledContentRules,
   ContentEntry,
   ContentExtractionRules,
+  ContentManifest,
   ContentRules,
   FilenameRules,
   IgnoreRules,
