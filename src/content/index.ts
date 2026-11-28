@@ -11,13 +11,27 @@ export { extractDocumentMetadata, extractTitle, extractUpdateDate } from "../cor
 export { parseFileName, splitFileName } from "../core/file-names.ts";
 export type { SplitFileName } from "../core/file-names.ts";
 export {
-  extractTitle,
-  extractUpdateDate,
-  isValidIsoDate,
-  parseContentFile,
-  parseFileName,
-} from "./parser.ts";
-export type { ContentEntry, ParsedFileName } from "./parser.ts";
+  applySynonyms,
+  buildSlug,
+  DICTIONARY_FIELDS,
+  normalizeField,
+  validateConflictRules,
+  validateNormalization,
+} from "../core/normalization.ts";
+export type {
+  CompiledNormalizationRules,
+  ConflictIssue,
+  ConflictKind,
+  ConflictReport,
+  ConflictRules,
+  ConflictSeverity,
+  DictionaryField,
+  NormalizationRules,
+  NormalizedEntry,
+  NormalizedField,
+  SlugGroup,
+  TitleConflictGroup,
+} from "../core/normalization.ts";
 export {
   isIgnoredPath,
   loadRules,
