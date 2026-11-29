@@ -54,4 +54,17 @@ export type {
   IgnoreRules,
   InventoryOptions,
   ManifestRules,
-} from "./rules.ts";
+  RulesReader,
+} from "../core/contracts.ts";
+export { MANIFEST_FIELDS } from "../core/contracts.ts";
+export { discoverContentFiles } from "./discovery.ts";
+export { buildManifest, DEFAULT_CONFIG_PATH, runInventory, writeManifest } from "./inventory.ts";
+export type { ContentManifest as LegacyContentManifest, InventoryOptions as LegacyInventoryOptions } from "./inventory.ts";
+export { parseContentFile } from "./parser.ts";
+export {
+  buildCatalog,
+  findDuplicateIds,
+  groupBySlug,
+  resolveCanonicalTopic,
+} from "./catalog.ts";
+export type { CatalogEntry, ContentCatalog, DuplicateIdGroup } from "./catalog.ts";
