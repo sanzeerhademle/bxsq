@@ -52,5 +52,6 @@ export type {
   FileNameMetadata,
   FilenameRules,
   IgnoreRules,
+  InventoryOptions,
   ManifestRules,
 } from "./rules.ts";
