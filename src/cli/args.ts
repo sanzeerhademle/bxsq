@@ -47,3 +47,71 @@ const VALUE_FLAGS = new Set(["--root", "-r", "--config", "-c", "--format", "-f",
 const BOOLEAN_FLAGS = new Set(["--check", "--write", "--help", "-h"]);
 
 /** Parse command-line arguments into a validated command invocation. */
+export function parseCliArgs(argv: string[]): ParsedArgs {
+  const result: ParsedArgs = {
+    command: "verify",
+    format: "text",
+    help: false,
+  };
+  let commandSeen = false;
+  let explicitFormat = false;
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (VALUE_FLAGS.has(arg)) {
+      const value = argv[++index];
+      if (value === undefined || value === "" || value.startsWith("--")) {
+        throw new CliUsageError(`Missing value for ${arg}`);
+      }
+      switch (arg) {
+        case "--root":
+        case "-r":
+          result.root = value;
+          break;
+        case "--config":
+        case "-c":
+          result.config = value;
+          break;
+        case "--format":
+        case "-f":
+          if (!REPORT_FORMATS.includes(value as ReportFormat)) {
+            throw new CliUsageError(`Unsupported format "${value}"; expected text or json`);
+          }
+          result.format = value as ReportFormat;
+          explicitFormat = true;
+          break;
+        case "--from":
+          result.from = value;
+          break;
+        case "--to":
+          result.to = value;
+          break;
+      }
+      continue;
+    }
+
+    if (BOOLEAN_FLAGS.has(arg)) {
+      if (arg === "--help" || arg === "-h") {
+        result.help = true;
+      } else if (arg === "--check") {
+        result.check = true;
+      } else if (arg === "--write") {
+        result.write = true;
+      }
+      continue;
+    }
+
+    if (!arg.startsWith("-") && !commandSeen && (COMMAND_NAMES as readonly string[]).includes(arg)) {
+      result.command = arg as CommandName;
+      commandSeen = true;
+      continue;
+    }
+
+    throw new CliUsageError(`Unknown argument: ${arg}`);
+  }
+
+  if (result.command === "diff" && !explicitFormat) {
+    result.format = "json";
+  }
+  return result;
+}
