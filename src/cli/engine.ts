@@ -362,3 +362,13 @@ export function runContentValidation(
     details: issues,
   };
 }
+
+/** `verify` command: content validation plus manifest consistency. */
+export function runVerify(context: CommandContext): VerifyData {
+  const rules = loadProjectRules(context);
+  const verify = runContentValidation(context, rules);
+  const manifest = checkManifestConsistency(context, rules);
+  return { verify, manifest };
+}
+
+/** `manifest` command: regenerate or check content-manifest.json. */
