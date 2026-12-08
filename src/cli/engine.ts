@@ -372,3 +372,107 @@ export function runVerify(context: CommandContext): VerifyData {
 }
 
 /** `manifest` command: regenerate or check content-manifest.json. */
+export function runManifest(context: CommandContext, options: ManifestOptions = {}): ManifestData {
+  const rules = loadProjectRules(context);
+  if (options.check) {
+    const check = checkManifestConsistency(context, rules);
+    return {
+      total: check.expectedTotal,
+      manifestPath: check.manifestPath,
+      check,
+    };
+  }
+  const manifest = buildContentManifest(context.projectRoot, rules, context.now);
+  const manifestPath = writeContentManifest(context.projectRoot, rules, manifest);
+  return {
+    total: manifest.total,
+    manifestPath: toPosixPath(relative(context.projectRoot, manifestPath)),
+    generatedAt: manifest.generatedAt,
+  };
+}
+
+/** `index` command: build the normalized catalog and optionally write it. */
+export function runIndex(context: CommandContext, options: IndexOptions = {}): IndexData {
+  const rules = loadProjectRules(context);
+  const manifest = buildContentManifest(context.projectRoot, rules, context.now);
+  const catalog = buildCatalog(manifest.entries, rules.normalization);
+  const duplicateGroups = findDuplicateIds(catalog);
+  const columns = new Map<string, number>();
+  const topics = new Map<string, number>();
+
+  for (const entry of catalog.entries) {
+    const canonicalColumn = resolveCanonicalTopic(entry.column, "columns", rules.normalization);
+    const canonicalTopic = resolveCanonicalTopic(entry.topic, "topics", rules.normalization);
+    columns.set(canonicalColumn, (columns.get(canonicalColumn) ?? 0) + 1);
+    topics.set(canonicalTopic, (topics.get(canonicalTopic) ?? 0) + 1);
+  }
+
+  let outputPath: string | undefined;
+  if (options.write) {
+    const absolute = resolveWithinProject(context.projectRoot, DEFAULT_CATALOG_PATH);
+    mkdirSync(dirname(absolute), { recursive: true });
+    writeFileSync(
+      absolute,
+      `${JSON.stringify(
+        {
+          schemaVersion: 1,
+          generatedAt: context.now.toISOString(),
+          rulesVersion: rules.version,
+          total: catalog.entries.length,
+          columns: [...columns.entries()]
+            .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+            .map(([name, count]) => ({ name, count })),
+          topics: [...topics.entries()]
+            .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+            .map(([slug, count]) => ({ slug, count })),
+          duplicateIds: duplicateGroups,
+          entries: catalog.entries,
+        },
+        null,
+        2,
+      )}\n`,
+      "utf8",
+    );
+    outputPath = toPosixPath(relative(context.projectRoot, absolute));
+  }
+
+  return {
+    total: catalog.entries.length,
+    canonicalColumns: columns.size,
+    canonicalTopics: topics.size,
+    duplicateIds: duplicateGroups.length,
+    duplicateGroups: duplicateGroups.map((group) => ({
+      id: group.id,
+      files: group.files,
+    })),
+    columns: [...columns.entries()]
+      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+      .map(([name, count]) => ({ name, count })),
+    topics: [...topics.entries()]
+      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+      .map(([slug, count]) => ({ slug, count })),
+    outputPath,
+  };
+}
+
+/** `diff` command: compare two manifests, or current content against a manifest. */
+export function runDiff(context: CommandContext, options: DiffOptions): DiffData {
+  const rules = loadProjectRules(context);
+  const baselinePath = resolveProjectPath(context.projectRoot, options.from);
+  const baseline = readManifestDocument(baselinePath);
+  const targetPath = options.to
+    ? resolveProjectPath(context.projectRoot, options.to)
+    : undefined;
+  const target = targetPath
+    ? readManifestDocument(targetPath)
+    : buildContentManifest(context.projectRoot, rules, context.now);
+
+  return compareManifests(
+    baseline,
+    target,
+    toPosixPath(relative(context.projectRoot, baselinePath)),
+    targetPath
+      ? toPosixPath(relative(context.projectRoot, targetPath))
+      : "<current-content>",
+  );
+}
