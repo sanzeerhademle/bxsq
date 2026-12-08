@@ -24,3 +24,40 @@ export interface CommandSuccess<T extends CommandName, D> {
   data: D;
 }
 
+export interface CommandFailure<T extends CommandName> {
+  command: T;
+  status: "error";
+  format: ReportFormat;
+  error: {
+    code: string;
+    message: string;
+    hint?: string;
+    exitCode: number;
+  };
+}
+
+export type CommandResult<T extends CommandName, D> =
+  | CommandSuccess<T, D>
+  | CommandFailure<T>;
+
+/** Summary of structural and content validation for the `verify` command. */
+export interface VerifyReport {
+  schemaVersion: number;
+  generatedAt: string;
+  rulesVersion: number;
+  ok: boolean;
+  filesTotal: number;
+  filesChecked: number;
+  issues: number;
+  errors: number;
+  warnings: number;
+  info: number;
+  byCode: Record<string, number>;
+  details: Array<{
+    code: string;
+    severity: string;
+    file: string;
+    line: number | null;
+    message: string;
+  }>;
+}
