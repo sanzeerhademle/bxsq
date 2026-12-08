@@ -61,3 +61,34 @@ export interface VerifyReport {
     message: string;
   }>;
 }
+
+/** Manifest consistency check result for `verify` and `manifest --check`. */
+export interface ManifestCheckReport {
+  ok: boolean;
+  manifestPath: string;
+  expectedTotal: number;
+  actualTotal: number;
+  missing: string[];
+  unexpected: string[];
+  changed: Array<{
+    file: string;
+    fields: string[];
+  }>;
+  schemaErrors: string[];
+}
+
+/** Extended data returned by `verify`. */
+export interface VerifyData {
+  verify: VerifyReport;
+  manifest: ManifestCheckReport;
+}
+
+/** Data returned by `manifest` (generation or consistency check). */
+export interface ManifestData {
+  total: number;
+  manifestPath: string;
+  generatedAt?: string;
+  check?: ManifestCheckReport;
+}
+
+/** Data returned by `index` (normalized catalog). */
