@@ -88,3 +88,122 @@ function readManifestDocument(path: string): ContentManifest {
 }
 
 /** Compare two manifest entry sets field by field, ignoring generatedAt. */
+export function compareManifests(
+  left: ContentManifest,
+  right: ContentManifest,
+  leftLabel = "from",
+  rightLabel = "to",
+): DiffData {
+  const COMPARE_FIELDS = [
+    "file",
+    "title",
+    "column",
+    "topic",
+    "source",
+    "date",
+    "time",
+    "year",
+    "bytes",
+    "sha256",
+  ] as const;
+
+  const indexByFile = (manifest: ContentManifest): Map<string, ContentEntry> => {
+    const map = new Map<string, ContentEntry>();
+    for (const entry of manifest.entries) {
+      if (entry && typeof entry.file === "string") {
+        map.set(entry.file, entry);
+      }
+    }
+    return map;
+  };
+
+  const before = indexByFile(left);
+  const after = indexByFile(right);
+  const added: string[] = [];
+  const removed: string[] = [];
+  const changed: Array<{ file: string; fields: string[] }> = [];
+  let unchanged = 0;
+
+  for (const file of [...before.keys()].sort()) {
+    if (!after.has(file)) {
+      removed.push(file);
+    }
+  }
+  for (const file of [...after.keys()].sort()) {
+    if (!before.has(file)) {
+      added.push(file);
+      continue;
+    }
+    const oldEntry = before.get(file) as ContentEntry;
+    const newEntry = after.get(file) as ContentEntry;
+    const fields = COMPARE_FIELDS.filter((field) => oldEntry[field] !== newEntry[field]);
+    if (fields.length > 0) {
+      changed.push({ file, fields: [...fields] });
+    } else {
+      unchanged += 1;
+    }
+  }
+
+  return {
+    from: leftLabel,
+    to: rightLabel,
+    added,
+    removed,
+    changed,
+    unchanged,
+    totalFrom: before.size,
+    totalTo: after.size,
+    hasChanges: added.length > 0 || removed.length > 0 || changed.length > 0,
+  };
+}
+
+/** Check a persisted manifest against the current content files. */
+export function checkManifestConsistency(
+  context: CommandContext,
+  rules: CompiledContentRules,
+): ManifestCheckReport {
+  const manifestPath = resolveWithinProject(context.projectRoot, rules.outputManifest);
+  const schemaErrors: string[] = [];
+  const expected = buildContentManifest(context.projectRoot, rules, context.now);
+  if (!existsSync(manifestPath)) {
+    return {
+      ok: false,
+      manifestPath: toPosixPath(relative(context.projectRoot, manifestPath)),
+      expectedTotal: expected.total,
+      actualTotal: 0,
+      missing: expected.entries.map((entry) => entry.file),
+      unexpected: [],
+      changed: [],
+      schemaErrors: ["manifest file is missing"],
+    };
+  }
+
+  const actual = readManifestDocument(manifestPath);
+  if (actual.schemaVersion !== expected.schemaVersion) {
+    schemaErrors.push(
+      `schemaVersion mismatch: expected ${expected.schemaVersion}, got ${String(actual.schemaVersion)}`,
+    );
+  }
+  if (actual.rulesVersion !== expected.rulesVersion) {
+    schemaErrors.push(
+      `rulesVersion mismatch: expected ${expected.rulesVersion}, got ${String(actual.rulesVersion)}`,
+    );
+  }
+  if (actual.contentRoot !== expected.contentRoot) {
+    schemaErrors.push(
+      `contentRoot mismatch: expected "${expected.contentRoot}", got "${String(actual.contentRoot)}"`,
+    );
+  }
+
+  const diff = compareManifests(expected, actual, "current", "manifest");
+  return {
+    ok: schemaErrors.length === 0 && !diff.hasChanges,
+    manifestPath: toPosixPath(relative(context.projectRoot, manifestPath)),
+    expectedTotal: expected.total,
+    actualTotal: actual.entries.length,
+    missing: diff.removed,
+    unexpected: diff.added,
+    changed: diff.changed,
+    schemaErrors,
+  };
+}
