@@ -207,3 +207,158 @@ export function checkManifestConsistency(
     schemaErrors,
   };
 }
+
+/** Validate content bodies against lint rules and collect structured issues. */
+export function runContentValidation(
+  context: CommandContext,
+  rules: CompiledContentRules,
+): VerifyReport {
+  const lintRules = loadProjectLintRules(context.projectRoot);
+  const projectRoot = context.projectRoot;
+  const contentRoot = resolveWithinProject(projectRoot, rules.contentRoot);
+  const files = discoverContentFiles(contentRoot, rules);
+  const issues: LintIssue[] = [];
+  let filesChecked = 0;
+  const byCode = Object.fromEntries(LINT_RULE_CODES.map((code) => [code, 0])) as Record<
+    LintRuleCode,
+    number
+  >;
+
+  const addIssue = (
+    code: LintRuleCode,
+    file: string,
+    line: number | null,
+    message: string,
+  ): void => {
+    const severity = lintRules.severity[code] ?? "error";
+    issues.push({ code, severity, file, line, message });
+    byCode[code] = (byCode[code] ?? 0) + 1;
+  };
+
+  for (const file of files) {
+    const absolute = resolve(contentRoot, file);
+    let text: string;
+    let bytes: Buffer;
+    try {
+      bytes = readFileSync(absolute);
+    } catch (cause) {
+      addIssue("unreadable-file", file, null, `Cannot read file: ${(cause as Error).message}`);
+      continue;
+    }
+    if (bytes.length > lintRules.maxFileBytes) {
+      addIssue("unreadable-file", file, null, `File exceeds ${lintRules.maxFileBytes} bytes`);
+      continue;
+    }
+    let decoded: string;
+    try {
+      decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch (cause) {
+      addIssue("invalid-encoding", file, null, `Invalid UTF-8: ${(cause as Error).message}`);
+      continue;
+    }
+    filesChecked += 1;
+    if (decoded.includes("\0")) {
+      addIssue("invalid-encoding", file, null, "Text contains NUL byte");
+    }
+
+    const lines = decoded.split(/\r?\n/);
+    const headings = lines
+      .map((line, index) => ({ line, number: index + 1 }))
+      .filter(({ line }) => /^#{1,6}\s+/.test(line));
+    const h1 = headings.filter(({ line }) => /^#\s+/.test(line));
+    if (lintRules.headings.requireSingleH1 && h1.length !== 1) {
+      addIssue("multiple-h1", file, h1[1]?.number ?? null, `Expected exactly one H1, found ${h1.length}`);
+    }
+    let previousLevel = 0;
+    for (const { line, number } of headings) {
+      const match = /^(#{1,6})\s+/.exec(line);
+      const level = match ? match[1].length : 0;
+      if (level > lintRules.headings.maxLevel) {
+        addIssue("heading-level-jump", file, number, `Heading level ${level} exceeds max ${lintRules.headings.maxLevel}`);
+      }
+      if (previousLevel > 0 && level - previousLevel > lintRules.headings.maxSkipLevel) {
+        addIssue("heading-level-jump", file, number, `Heading jumps from level ${previousLevel} to ${level}`);
+      }
+      previousLevel = level;
+    }
+
+    if (lintRules.frontmatter.required) {
+      const hasFrontmatter = lines[0]?.trim() === "---";
+      if (!hasFrontmatter) {
+        addIssue("invalid-frontmatter", file, 1, "Missing YAML frontmatter block");
+      } else {
+        const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---");
+        const block = end > 0 ? lines.slice(1, end).join("\n") : "";
+        for (const key of lintRules.frontmatter.requiredKeys) {
+          if (!new RegExp(`^${key}\\s*:`, "m").test(block)) {
+            addIssue("invalid-frontmatter", file, 1, `Missing frontmatter key "${key}"`);
+          }
+        }
+      }
+    }
+
+    if (lintRules.links.checkInternal) {
+      for (let index = 0; index < lines.length; index += 1) {
+        const line = lines[index];
+        for (const match of line.matchAll(/!?\[[^\]]*\]\(([^)]+)\)/g)) {
+          const target = match[1].trim();
+          if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("//")) {
+            continue;
+          }
+          const withoutFragment = target.split(/[?#]/, 1)[0] ?? "";
+          if (!withoutFragment || withoutFragment.endsWith("/")) {
+            continue;
+          }
+          const candidate = resolve(dirname(absolute), withoutFragment);
+          const rel = relative(projectRoot, candidate);
+          if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+            addIssue("broken-internal-link", file, index + 1, `Link escapes project root: ${target}`);
+            continue;
+          }
+          if (!existsSync(candidate)) {
+            const isAttachment = /\.(png|jpe?g|gif|webp|svg|pdf|zip|txt|json)$/i.test(withoutFragment);
+            const code: LintRuleCode =
+              isAttachment && lintRules.links.checkAttachments
+                ? "missing-attachment"
+                : "broken-internal-link";
+            addIssue(code, file, index + 1, `Missing link target: ${target}`);
+          }
+        }
+      }
+    }
+  }
+
+  if (lintRules.duplicates.checkSlug) {
+    const groups = groupBySlug(files, rules);
+    for (const group of groups) {
+      if (group.files.length > 1) {
+        for (const file of group.files) {
+          addIssue("duplicate-slug", file, null, `Duplicate slug "${group.slug}"`);
+        }
+      }
+    }
+  }
+
+  // Ensure all configured rule codes are represented in the summary even when unused.
+  for (const code of LINT_RULE_CODES) {
+    byCode[code] ??= 0;
+  }
+  const errors = issues.filter((issue) => issue.severity === "error").length;
+  const warnings = issues.filter((issue) => issue.severity === "warning").length;
+  const info = issues.filter((issue) => issue.severity === "info").length;
+
+  return {
+    schemaVersion: lintRules.schemaVersion,
+    generatedAt: context.now.toISOString(),
+    rulesVersion: rules.version,
+    ok: errors === 0,
+    filesTotal: files.length,
+    filesChecked,
+    issues: issues.length,
+    errors,
+    warnings,
+    info,
+    byCode,
+    details: issues,
+  };
+}
