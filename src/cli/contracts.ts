@@ -92,3 +92,35 @@ export interface ManifestData {
 }
 
 /** Data returned by `index` (normalized catalog). */
+export interface IndexData {
+  total: number;
+  canonicalColumns: number;
+  canonicalTopics: number;
+  duplicateIds: number;
+  duplicateGroups: Array<{ id: string; files: string[] }>;
+  columns: Array<{ name: string; count: number }>;
+  topics: Array<{ slug: string; count: number }>;
+  outputPath?: string;
+}
+
+/** Data returned by `diff` (structural changes between two snapshots). */
+export interface DiffData {
+  from: string;
+  to: string;
+  added: string[];
+  removed: string[];
+  changed: Array<{
+    file: string;
+    fields: string[];
+  }>;
+  unchanged: number;
+  totalFrom: number;
+  totalTo: number;
+  hasChanges: boolean;
+}
+
+/** Options accepted by `diff`. */
+export interface DiffOptions {
+  from: string;
+  to: string;
+}
