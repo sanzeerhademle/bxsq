@@ -124,3 +124,34 @@ export interface DiffOptions {
   from: string;
   to: string;
 }
+
+/** Options accepted by `index`. */
+export interface IndexOptions {
+  write?: boolean;
+}
+
+/** Options accepted by `manifest`. */
+export interface ManifestOptions {
+  check?: boolean;
+}
+
+/** Exit status contract shared by all commands. */
+export const COMMAND_EXIT_CODES = {
+  SUCCESS: 0,
+  USAGE: 2,
+  CONFIG: 3,
+  VALIDATION: 4,
+  IO: 5,
+  PARSE: 6,
+  PATH: 7,
+  UNKNOWN: 1,
+} as const;
+
+export const COMMAND_NAMES: readonly CommandName[] = [
+  "verify",
+  "manifest",
+  "index",
+  "diff",
+];
+
+export const REPORT_FORMATS: readonly ReportFormat[] = ["text", "json"];
