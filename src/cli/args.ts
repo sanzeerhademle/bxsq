@@ -115,3 +115,24 @@ export function parseCliArgs(argv: string[]): ParsedArgs {
   }
   return result;
 }
+
+/** Validate command-specific required options. */
+export function assertCommandOptions(args: ParsedArgs): void {
+  if (args.command === "diff") {
+    if (!args.from) {
+      throw new CliUsageError("diff requires --from <manifest-path>");
+    }
+    if (args.to && args.from === args.to) {
+      throw new CliUsageError("diff --from and --to must refer to different paths");
+    }
+  }
+  if (args.command === "manifest" && args.check && args.write) {
+    throw new CliUsageError("manifest --check cannot be combined with --write");
+  }
+  if (args.command === "verify" && args.write) {
+    throw new CliUsageError("verify does not support --write");
+  }
+  if ((args.command === "index" || args.command === "diff") && args.check) {
+    throw new CliUsageError(`${args.command} does not support --check`);
+  }
+}
